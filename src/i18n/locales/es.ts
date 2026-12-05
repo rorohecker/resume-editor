@@ -466,15 +466,33 @@ export default {
     addKey: 'Añadir clave',
     noKey: 'IA en la nube no configurada',
     noKeyHint:
-      'Pega una clave de API de Claude, Gemini u OpenAI. La clave se queda en este navegador. Claude o Gemini suelen funcionar mejor aquí.',
+      'Opcional: pega una clave de API de Claude, Gemini u OpenAI para llamadas con un clic. La clave se queda en este navegador.',
+    chatWebBanner:
+      '¿Tienes Claude Free/Pro, ChatGPT Free/Plus o Gemini? Usa “Chat en el navegador” en cada herramienta: copia el prompt al sitio, pega la respuesta aquí. Sin créditos de API.',
+    chatWebTitle: 'Chat en el navegador (sin clave API)',
+    chatWebHint:
+      'Funciona con planes de chat de Claude, ChatGPT y Gemini (Free, Pro, Plus). Nunca pedimos tu inicio de sesión. Copia el prompt, pégalo en su web y pega la respuesta aquí.',
+    chatWebCopy: 'Copiar prompt',
+    chatWebCopied: 'Prompt copiado — pégalo en la pestaña del chat',
+    chatWebOpen: 'Abrir {{name}}',
+    chatWebPasteLabel: 'Pega aquí la respuesta del chat',
+    chatWebPastePlaceholder: 'Pega la respuesta completa del modelo…',
+    chatWebApply: 'Usar esta respuesta',
+    chatWebApplied: 'Respuesta aplicada',
+    chatWebEmpty: 'Primero pega una respuesta',
+    chatWebParseFailed: 'No se pudo interpretar esa respuesta. Pega la respuesta completa e inténtalo de nuevo.',
+    chatWebExpand: 'Mostrar',
+    chatWebCollapse: 'Ocultar',
+    chatWebSettingsNote:
+      'Claude Pro y ChatGPT Plus son suscripciones de chat — no desbloquean la API por sí solas. Para llamadas con un clic necesitas facturación de API, o usa Chat en el navegador con tu plan de chat. “Sign in with ChatGPT” es solo para socios y no está en esta app estática; Anthropic prohíbe inicios de sesión de Claude.ai en apps de terceros.',
     optionalNote:
-      'La clave es opcional. Sin ella, las comprobaciones locales siguen disponibles y no se envía nada a un proveedor.',
+      'La clave es opcional. Sin ella, las comprobaciones locales siguen disponibles, y Chat en el navegador funciona con tu plan de chat de Claude / ChatGPT / Gemini.',
     corsWarning:
       'OpenAI y Gemini suelen bloquear peticiones del navegador (CORS) fuera de `npm run dev`. Prefiere Claude en builds estáticos, o un proxy pequeño — ver api/README.md.',
     corsDevHint:
       'El servidor de desarrollo proxyea OpenAI y Gemini por /byok/* para evitar CORS. Los builds de producción/estáticos siguen necesitando Claude o un proxy.',
     openaiSubscriptionNote:
-      'ChatGPT Plus / Team no incluye acceso a la API. Necesitas una clave aparte en platform.openai.com con facturación de API. Claude o Gemini suele ser más sencillo para esta app.',
+      'ChatGPT Plus / Team no incluye acceso a la API. Para la API necesitas una clave aparte en platform.openai.com con facturación — o usa Chat en el navegador con tu plan Plus (sin clave).',
     bulletRewriter: 'Reescritor de viñetas',
     selectBullet: 'Seleccionar viñeta',
     rewriteInstruction: 'hazlo más conciso, añade una métrica, hazlo más senior',

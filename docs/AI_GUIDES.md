@@ -66,6 +66,18 @@ When drafting or rewriting bullets, models also receive:
 Local bullet rewrite (`rewriteBullet` in `aiAssist.ts`) opens with bank verbs
 and preserves source facts without inventing metric padding.
 
+## Chat subscriptions (Free / Pro / Plus) without API credits
+
+Claude Pro and ChatGPT Plus are **chat** plans. They do not unlock the
+provider API for third-party apps. Anthropic forbids Claude.ai OAuth in other
+apps; OpenAI’s “Sign in with ChatGPT” plan-sharing is partner-only and needs a
+backend, so this static app cannot offer it.
+
+Instead, the AI drawer’s **Chat in browser** control copies the same feature
+prompt to the clipboard, opens Claude.ai / ChatGPT / Gemini, and accepts a
+paste-back reply. That path works with free and paid chat plans and never
+asks for chat credentials.
+
 ## Provider Implementation Rules
 
 1. Keep BYOK keys client-owned. The browser sends keys directly or through the

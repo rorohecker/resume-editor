@@ -468,15 +468,33 @@ export default {
     addKey: 'Add key',
     noKey: 'Cloud AI not configured',
     noKeyHint:
-      'Paste a Claude, Gemini, or OpenAI API key. The key stays in this browser. Claude or Gemini usually work best here.',
+      'Optional: paste a Claude, Gemini, or OpenAI API key for one-click cloud calls. The key stays in this browser.',
+    chatWebBanner:
+      'Have Claude Free/Pro, ChatGPT Free/Plus, or Gemini? Use “Chat in browser” on each tool — copy the prompt into that site, then paste the reply back. No API credits needed.',
+    chatWebTitle: 'Chat in browser (no API key)',
+    chatWebHint:
+      'Works with Claude, ChatGPT, and Gemini chat plans (Free, Pro, Plus). We never ask for your chat login. Copy the prompt, paste it into their website, then paste the answer here.',
+    chatWebCopy: 'Copy prompt',
+    chatWebCopied: 'Prompt copied — paste it into the chat tab',
+    chatWebOpen: 'Open {{name}}',
+    chatWebPasteLabel: 'Paste the chat reply here',
+    chatWebPastePlaceholder: 'Paste the model’s full reply…',
+    chatWebApply: 'Use this reply',
+    chatWebApplied: 'Reply applied',
+    chatWebEmpty: 'Paste a reply first',
+    chatWebParseFailed: 'Could not parse that reply. Paste the full answer and try again.',
+    chatWebExpand: 'Show',
+    chatWebCollapse: 'Hide',
+    chatWebSettingsNote:
+      'Claude Pro and ChatGPT Plus are chat subscriptions — they do not unlock the API by themselves. For one-click cloud calls you still need API billing, or use Chat in browser with your existing chat plan. OpenAI’s “Sign in with ChatGPT” plan-sharing is partner-only and is not available in this static app; Anthropic forbids third-party Claude.ai logins.',
     optionalNote:
-      'A key is optional. Without one, local checks still work and nothing is sent to a provider.',
+      'A key is optional. Without one, local checks still work, and Chat in browser works with your Claude / ChatGPT / Gemini chat plan.',
     corsWarning:
       'OpenAI and Gemini often block browser requests outside local `npm run dev`. Prefer Claude for the single-file / static build, or run the small proxy in api/README.md.',
     corsDevHint:
       'In `npm run dev`, OpenAI and Gemini go through /byok/* so CORS is handled. Static builds still prefer Claude or a proxy.',
     openaiSubscriptionNote:
-      'ChatGPT Plus / Team does not include API access. You need a separate key from platform.openai.com with API billing enabled. Claude or Gemini is usually simpler for this app.',
+      'ChatGPT Plus / Team does not include API access. For API calls you need a separate key from platform.openai.com with API billing — or use Chat in browser with your Plus plan (no key).',
     bulletRewriter: 'Bullet Rewriter',
     selectBullet: 'Select bullet',
     rewriteInstruction: 'make it more concise, add a metric, make it senior-level',
