@@ -23,11 +23,14 @@ import { toast } from '@/hooks/useToast';
 import { appendImportReference } from '@/utils/importReference';
 import { tooltipProps } from '@/components/shared/tooltipProps';
 import { AppVersion } from '@/components/shared/AppVersion';
+import { ChromeMenuRoot } from '@/components/shared/ChromeMenuRoot';
+import { ChromeDropdownPanel } from '@/components/shared/ChromeDropdownPanel';
+
+type VersionSnapshot = ReturnType<typeof listVersionSnapshots>[number];
 
 /**
  * Editor chrome. Keep this lean: primary actions stay visible, everything else
- * lives in More. A crowded right cluster previously overlapped Export over the
- * theme pill and clipped the version badge.
+ * lives in More. Dropdowns must portal (not clip under the header).
  */
 export function EditorTopNav() {
   const { t } = useTranslation();
@@ -50,40 +53,18 @@ export function EditorTopNav() {
   const [editingName, setEditingName] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [snapshotOpen, setSnapshotOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
   const [historyVersion, setHistoryVersion] = useState(0);
-  const historyRef = useRef<HTMLDivElement>(null);
-  const [restoreCandidate, setRestoreCandidate] = useState<
-    ReturnType<typeof listVersionSnapshots>[number] | null
-  >(null);
+  const [restoreCandidate, setRestoreCandidate] = useState<VersionSnapshot | null>(null);
   const snapshots = useMemo(
     () => (resume ? listVersionSnapshots(resume.id) : []),
     [resume, historyVersion],
   );
 
-  useEffect(() => {
-    if (!historyOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (historyRef.current && !historyRef.current.contains(event.target as Node)) {
-        setHistoryOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setHistoryOpen(false);
-    };
-    window.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [historyOpen]);
-
   if (!resume) return null;
 
   return (
     <>
-      <header className="relative z-50 flex h-14 min-w-0 flex-shrink-0 items-center gap-2 overflow-hidden border-b border-paper-edge bg-paper px-2 sm:gap-3 sm:px-4">
+      <header className="relative z-50 flex h-14 min-w-0 flex-shrink-0 items-center gap-2 border-b border-paper-edge bg-paper px-2 sm:gap-3 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
           <Link
             to="/"
@@ -148,73 +129,25 @@ export function EditorTopNav() {
           >
             <Redo2 size={16} />
           </button>
-          <div ref={historyRef} className="relative">
-            <button
-              type="button"
-              className={`icon-btn ${historyOpen ? 'bg-paper-tint text-ink' : ''}`}
-              aria-label={t('editor.history')}
-              {...tooltipProps(t('editor.history'))}
-              aria-expanded={historyOpen}
-              onClick={() => setHistoryOpen(!historyOpen)}
-            >
-              <History size={16} />
-            </button>
-            {historyOpen && (
-              <div className="absolute right-0 z-40 mt-2 w-[min(20rem,calc(100vw-1rem))] rounded-md border border-paper-edge bg-paper p-3 shadow-page">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                    {t('snapshot.versionHistory')}
-                  </h3>
-                  <button
-                    type="button"
-                    className="btn-secondary text-xs"
-                    onClick={() => {
-                      setHistoryOpen(false);
-                      setSnapshotOpen(true);
-                    }}
-                  >
-                    {t('editor.saveSnapshot')}
-                  </button>
-                </div>
-                {snapshots.length === 0 ? (
-                  <p className="text-xs text-ink-subtle">{t('snapshot.noSnapshots')}</p>
-                ) : (
-                  <div className="max-h-80 space-y-2 overflow-y-auto">
-                    {snapshots.map((snapshot) => (
-                      <div key={snapshot.id} className="rounded-md border border-paper-edge p-2">
-                        <div className="text-sm font-medium text-ink">{snapshot.name}</div>
-                        <div className="text-xs text-ink-subtle">
-                          {new Date(snapshot.createdAt).toLocaleString()}
-                        </div>
-                        <div className="mt-2 flex gap-2">
-                          <button
-                            type="button"
-                            className="btn-secondary text-xs"
-                            onClick={() => {
-                              setRestoreCandidate(snapshot);
-                              setHistoryOpen(false);
-                            }}
-                          >
-                            {t('snapshot.restoreItem')}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-ghost text-xs"
-                            onClick={() => {
-                              deleteVersionSnapshot(resume.id, snapshot.id);
-                              setHistoryVersion((value) => value + 1);
-                            }}
-                          >
-                            {t('common.delete')}
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+          <ChromeMenuRoot>
+            {({ open: historyOpen, setOpen: setHistoryOpen }) => (
+              <HistoryMenu
+                open={historyOpen}
+                setOpen={setHistoryOpen}
+                snapshots={snapshots}
+                resumeId={resume.id}
+                onSaveSnapshot={() => {
+                  setHistoryOpen(false);
+                  setSnapshotOpen(true);
+                }}
+                onRestore={(snapshot) => {
+                  setRestoreCandidate(snapshot);
+                  setHistoryOpen(false);
+                }}
+                onDeleted={() => setHistoryVersion((value) => value + 1)}
+              />
             )}
-          </div>
+          </ChromeMenuRoot>
 
           <div className="mx-0.5 hidden h-6 w-px bg-paper-edge sm:mx-1 sm:block" />
 
@@ -335,5 +268,115 @@ export function EditorTopNav() {
         }}
       />
     </>
+  );
+}
+
+function HistoryMenu({
+  open,
+  setOpen,
+  snapshots,
+  resumeId,
+  onSaveSnapshot,
+  onRestore,
+  onDeleted,
+}: {
+  open: boolean;
+  setOpen: (next: boolean) => void;
+  snapshots: VersionSnapshot[];
+  resumeId: string;
+  onSaveSnapshot: () => void;
+  onRestore: (snapshot: VersionSnapshot) => void;
+  onDeleted: () => void;
+}) {
+  const { t } = useTranslation();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target)) return;
+      const panel = document.querySelector('[data-chrome-dropdown="history"]');
+      if (panel?.contains(target)) return;
+      setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, setOpen]);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        className={`icon-btn ${open ? 'bg-paper-tint text-ink' : ''}`}
+        aria-label={t('editor.history')}
+        {...(open ? {} : tooltipProps(t('editor.history')))}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <History size={16} />
+      </button>
+      <ChromeDropdownPanel
+        anchorRef={triggerRef}
+        open={open}
+        width={320}
+        className="rounded-md border border-paper-edge bg-paper p-3 shadow-page"
+        aria-label={t('snapshot.versionHistory')}
+      >
+        <div data-chrome-dropdown="history">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              {t('snapshot.versionHistory')}
+            </h3>
+            <button type="button" className="btn-secondary text-xs" onClick={onSaveSnapshot}>
+              {t('editor.saveSnapshot')}
+            </button>
+          </div>
+          {snapshots.length === 0 ? (
+            <p className="text-xs text-ink-subtle">{t('snapshot.noSnapshots')}</p>
+          ) : (
+            <div className="max-h-80 space-y-2 overflow-y-auto">
+              {snapshots.map((snapshot) => (
+                <div key={snapshot.id} className="rounded-md border border-paper-edge p-2">
+                  <div className="text-sm font-medium text-ink">{snapshot.name}</div>
+                  <div className="text-xs text-ink-subtle">
+                    {new Date(snapshot.createdAt).toLocaleString()}
+                  </div>
+                  <div className="mt-2 flex gap-2">
+                    <button
+                      type="button"
+                      className="btn-secondary text-xs"
+                      onClick={() => onRestore(snapshot)}
+                    >
+                      {t('snapshot.restoreItem')}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-ghost text-xs"
+                      onClick={() => {
+                        deleteVersionSnapshot(resumeId, snapshot.id);
+                        onDeleted();
+                      }}
+                    >
+                      {t('common.delete')}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </ChromeDropdownPanel>
+    </div>
   );
 }

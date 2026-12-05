@@ -121,13 +121,14 @@ function SaveMenuInner({
       <button
         ref={triggerRef}
         type="button"
-        className={`inline-flex min-w-0 max-w-[9rem] items-center gap-1 rounded-md px-1.5 py-1 text-xs transition-colors hover:bg-paper-tint sm:max-w-[11rem] ${
+        className={`inline-flex min-w-0 max-w-[10rem] items-center gap-1 rounded-md px-1.5 py-1 text-xs transition-colors hover:bg-paper-tint sm:max-w-[13rem] ${
           open ? 'bg-paper-tint text-ink' : statusTone
         }`}
+        data-tour="save-menu"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={t('editor.saveMenu')}
-        {...(open ? {} : tooltipProps(t('editor.saveMenuTip')))}
+        aria-label={`${t('editor.saveMenu')}: ${statusLabel}`}
+        {...(open ? {} : tooltipProps(statusLabel))}
         onClick={() => {
           // Always open the menu so backup/restore/file-sync stay reachable
           // even when IndexedDB is failing — those are the recovery paths.

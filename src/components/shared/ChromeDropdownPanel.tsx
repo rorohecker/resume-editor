@@ -64,8 +64,11 @@ export function ChromeDropdownPanel({
         width,
         zIndex: 400,
         visibility: 'visible',
+        // Cap height; children own scrolling so sticky footers (e.g. theme in More) stay pinned.
         maxHeight: place === 'down' ? Math.max(160, spaceBelow) : Math.max(160, spaceAbove),
-        overflowY: 'auto',
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
       };
       if (place === 'up') {
         next.bottom = window.innerHeight - rect.top + gap;

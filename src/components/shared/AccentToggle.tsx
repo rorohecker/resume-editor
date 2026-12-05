@@ -112,7 +112,7 @@ function AccentMenu({
           open ? 'ring-2 ring-accent/30' : ''
         }`}
         aria-label={`Accent: ${active.label}`}
-        {...tooltipProps(`Accent: ${active.label}`, 'end')}
+        {...(open ? {} : tooltipProps(`Accent: ${active.label}`, 'end'))}
         aria-haspopup="menu"
         aria-expanded={open}
       >
@@ -129,7 +129,7 @@ function AccentMenu({
         aria-label="Accent palette"
         className="rounded-xl border border-paper-edge bg-paper/95 p-2 shadow-page backdrop-blur-xl"
       >
-        <div data-chrome-dropdown="accent">
+        <div data-chrome-dropdown="accent" className="min-h-0 flex-1 overflow-y-auto">
           <div className="px-2 pb-2 pt-1">
             <p className="text-xs font-semibold text-ink">Choose your atmosphere</p>
             <p className="text-[10px] text-ink-subtle">Animations respect reduced-motion settings.</p>
