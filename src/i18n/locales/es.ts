@@ -532,7 +532,7 @@ export default {
     paste: 'Pegar',
     model: 'Modelo',
     modelCustom: 'ID de modelo personalizado…',
-    modelCustomPlaceholder: 'p. ej. gpt-5.6-luna',
+    modelCustomPlaceholder: 'p. ej. gpt-6-luna',
     callsPerMinute: 'Llamadas por minuto',
     callsPerDay: 'Llamadas por día',
     localLimitsHint:

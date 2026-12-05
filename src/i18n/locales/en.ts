@@ -534,7 +534,7 @@ export default {
     paste: 'Paste',
     model: 'Model',
     modelCustom: 'Custom model ID…',
-    modelCustomPlaceholder: 'e.g. gpt-5.6-luna',
+    modelCustomPlaceholder: 'e.g. gpt-6-luna',
     callsPerMinute: 'Calls per minute',
     callsPerDay: 'Calls per day',
     localLimitsHint:

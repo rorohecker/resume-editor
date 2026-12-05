@@ -12,6 +12,7 @@ import {
   promptForRewrite,
   promptForSummary,
   resetAiUsage,
+  openAiReasoningEffort,
   resolveModel,
   sanitizeLimit,
   transientRetryDelayMs,
@@ -45,9 +46,12 @@ describe('sanitizeLimit', () => {
 
 describe('resolveModel', () => {
   it('migrates known-stale model IDs', () => {
-    expect(resolveModel('openai', 'gpt-5.1-mini')).toBe('gpt-5.6-luna');
-    expect(resolveModel('anthropic', 'claude-3-5-haiku-latest')).toBe('claude-haiku-4-5');
-    expect(resolveModel('gemini', 'gemini-1.5-flash')).toBe('gemini-3.6-flash');
+    expect(resolveModel('openai', 'gpt-5.1-mini')).toBe('gpt-6-luna');
+    expect(resolveModel('openai', 'gpt-5.6-luna')).toBe('gpt-6-luna');
+    expect(resolveModel('anthropic', 'claude-3-5-haiku-latest')).toBe('claude-haiku-5-5');
+    expect(resolveModel('anthropic', 'claude-haiku-4-5')).toBe('claude-haiku-5-5');
+    expect(resolveModel('gemini', 'gemini-1.5-flash')).toBe('gemini-4-hydrogen');
+    expect(resolveModel('gemini', 'gemini-3.6-flash')).toBe('gemini-4-hydrogen');
   });
 
   it('keeps unknown custom IDs and defaults empty values', () => {
@@ -61,6 +65,17 @@ describe('resolveModel', () => {
       expect(to.length).toBeGreaterThan(0);
       expect(to).not.toBe(from);
     }
+  });
+});
+
+describe('openAiReasoningEffort', () => {
+  it('uses none on Luna/Terra and low on Sol/Astra', () => {
+    expect(openAiReasoningEffort('gpt-6-luna')).toBe('none');
+    expect(openAiReasoningEffort('gpt-6.1-terra')).toBe('none');
+    expect(openAiReasoningEffort('gpt-5.6-luna')).toBe('none');
+    expect(openAiReasoningEffort('gpt-6.2-sol')).toBe('low');
+    expect(openAiReasoningEffort('gpt-6.2-astra')).toBe('low');
+    expect(openAiReasoningEffort('claude-haiku-5-5')).toBeUndefined();
   });
 });
 
@@ -146,7 +161,7 @@ describe('loadAiSettings migrations', () => {
     const settings = loadAiSettings();
     expect(settings.dailyLimit).toBe(500);
     expect(settings.minuteLimit).toBe(50);
-    expect(settings.model).toBe('gpt-5.6-luna');
+    expect(settings.model).toBe('gpt-6-luna');
   });
 
   it('clears local usage counters', () => {

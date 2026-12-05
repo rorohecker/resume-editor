@@ -47,11 +47,37 @@ interface AiUsageRecord {
 const SETTINGS_KEY = 'resume-editor:ai-byok-settings:v1';
 const USAGE_KEY = 'resume-editor:ai-byok-usage:v1';
 
-/** Suggested model IDs (first = default). Keep aliases current with provider docs. */
+/**
+ * Suggested model IDs (first = default). Keep current with provider docs
+ * (Anthropic / OpenAI / Gemini model catalogs, researched 2026-12).
+ */
 export const PROVIDER_MODELS: Record<AiProvider, string[]> = {
-  anthropic: ['claude-haiku-4-5', 'claude-sonnet-5', 'claude-opus-5', 'claude-fable-5'],
-  openai: ['gpt-5.6-luna', 'gpt-5.6-terra', 'gpt-5.6'],
-  gemini: ['gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-pro'],
+  anthropic: ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-fable-5-2'],
+  openai: ['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.2-astra'],
+  gemini: [
+    'gemini-4-hydrogen',
+    'gemini-4-neon',
+    'gemini-4-carbon',
+    'gemini-3.8-flash',
+    'gemini-3.5-flash-lite',
+  ],
+};
+
+/** Human-readable labels for the settings picker (IDs stay the option values). */
+export const PROVIDER_MODEL_LABELS: Record<string, string> = {
+  'claude-haiku-5-5': 'Claude Haiku 5.5 (fast)',
+  'claude-sonnet-5-5': 'Claude Sonnet 5.5',
+  'claude-opus-5-5': 'Claude Opus 5.5',
+  'claude-fable-5-2': 'Claude Fable 5.2 (agentic)',
+  'gpt-6-luna': 'GPT-6 Luna (fast)',
+  'gpt-6.1-terra': 'GPT-6.1 Terra',
+  'gpt-6.2-sol': 'GPT-6.2 Sol',
+  'gpt-6.2-astra': 'GPT-6.2 Astra',
+  'gemini-4-hydrogen': 'Gemini 4 Hydrogen (fast)',
+  'gemini-4-neon': 'Gemini 4 Neon',
+  'gemini-4-carbon': 'Gemini 4 Carbon',
+  'gemini-3.8-flash': 'Gemini 3.8 Flash',
+  'gemini-3.5-flash-lite': 'Gemini 3.5 Flash-Lite',
 };
 
 /**
@@ -59,27 +85,40 @@ export const PROVIDER_MODELS: Record<AiProvider, string[]> = {
  * Applied on load so existing localStorage settings keep working.
  */
 export const LEGACY_MODEL_MAP: Record<string, string> = {
-  'claude-3-5-haiku-latest': 'claude-haiku-4-5',
-  'claude-3-5-haiku-20241022': 'claude-haiku-4-5',
-  'claude-3-5-sonnet-latest': 'claude-sonnet-5',
-  'claude-3-5-sonnet-20241022': 'claude-sonnet-5',
-  'claude-3-opus-20240229': 'claude-opus-5',
-  'claude-sonnet-4-5': 'claude-sonnet-5',
-  'claude-sonnet-4-5-20250929': 'claude-sonnet-5',
-  'claude-opus-4-1': 'claude-opus-5',
-  'claude-opus-4-1-20250805': 'claude-opus-5',
-  'gpt-5.1': 'gpt-5.6',
-  'gpt-5.1-mini': 'gpt-5.6-luna',
-  'gpt-5-mini': 'gpt-5.6-luna',
-  'gpt-5-nano': 'gpt-5.6-luna',
-  'gpt-4.1-mini': 'gpt-5.6-luna',
-  'gpt-4o-mini': 'gpt-5.6-luna',
-  'gpt-4o': 'gpt-5.6-terra',
-  'gpt-3.5-turbo': 'gpt-5.6-luna',
-  'gemini-pro': 'gemini-3.6-flash',
-  'gemini-1.5-flash': 'gemini-3.6-flash',
-  'gemini-1.5-pro': 'gemini-2.5-pro',
-  'gemini-2.0-flash': 'gemini-3.6-flash',
+  'claude-3-5-haiku-latest': 'claude-haiku-5-5',
+  'claude-3-5-haiku-20241022': 'claude-haiku-5-5',
+  'claude-3-5-sonnet-latest': 'claude-sonnet-5-5',
+  'claude-3-5-sonnet-20241022': 'claude-sonnet-5-5',
+  'claude-3-opus-20240229': 'claude-opus-5-5',
+  'claude-haiku-4-5': 'claude-haiku-5-5',
+  'claude-sonnet-4-5': 'claude-sonnet-5-5',
+  'claude-sonnet-4-5-20250929': 'claude-sonnet-5-5',
+  'claude-sonnet-5': 'claude-sonnet-5-5',
+  'claude-opus-4-1': 'claude-opus-5-5',
+  'claude-opus-4-1-20250805': 'claude-opus-5-5',
+  'claude-opus-5': 'claude-opus-5-5',
+  'claude-fable-5': 'claude-fable-5-2',
+  'gpt-5.1': 'gpt-6.2-sol',
+  'gpt-5.1-mini': 'gpt-6-luna',
+  'gpt-5-mini': 'gpt-6-luna',
+  'gpt-5-nano': 'gpt-6-luna',
+  'gpt-5.6': 'gpt-6.2-sol',
+  'gpt-5.6-luna': 'gpt-6-luna',
+  'gpt-5.6-terra': 'gpt-6.1-terra',
+  'gpt-5.6-sol': 'gpt-6.2-sol',
+  'gpt-4.1-mini': 'gpt-6-luna',
+  'gpt-4o-mini': 'gpt-6-luna',
+  'gpt-4o': 'gpt-6.1-terra',
+  'gpt-3.5-turbo': 'gpt-6-luna',
+  'gemini-pro': 'gemini-4-hydrogen',
+  'gemini-1.5-flash': 'gemini-4-hydrogen',
+  'gemini-1.5-pro': 'gemini-4-neon',
+  'gemini-2.0-flash': 'gemini-4-hydrogen',
+  'gemini-2.5-flash': 'gemini-3.8-flash',
+  'gemini-2.5-pro': 'gemini-3.8-flash',
+  'gemini-3.5-flash': 'gemini-3.8-flash',
+  'gemini-3.6-flash': 'gemini-4-hydrogen',
+  'gemini-4-argon': 'gemini-4-carbon',
 };
 
 export const PROVIDER_LABELS: Record<AiProvider, string> = {
@@ -371,7 +410,7 @@ async function callByokAi(
 
   if (!result.trim()) {
     throw new Error(
-      'The provider returned an empty reply. Try a higher token budget, a cheaper model (Haiku / Luna / Flash), or Test connection again.',
+      'The provider returned an empty reply. Try a higher token budget, a cheaper model (Haiku / Luna / Hydrogen), or Test connection again.',
     );
   }
 
@@ -420,7 +459,7 @@ async function callOpenAi(
   maxTokens: number,
   options: AiRequestOptions,
 ): Promise<string> {
-  // GPT-5.x reasoning burns output budget before visible text. Floor high enough
+  // GPT-5/6 reasoning burns output budget before visible text. Floor high enough
   // for JSON scoring/rewrite replies, not just short chat.
   const maxOutputTokens = Math.max(maxTokens, 2048);
   const body: Record<string, unknown> = {
@@ -440,10 +479,9 @@ async function callOpenAi(
           }
         : { format: { type: 'text' } },
   };
-  // Only GPT-5+ Responses models accept reasoning.effort; older IDs reject it.
-  // Prefer minimal effort for resume tooling so tokens go to the visible reply.
-  if (/^gpt-5/i.test(settings.model)) {
-    body.reasoning = { effort: 'none' };
+  const reasoningEffort = openAiReasoningEffort(settings.model);
+  if (reasoningEffort) {
+    body.reasoning = { effort: reasoningEffort };
   }
 
   const response = await fetchWithTimeout(providerEndpoint('openai', '/v1/responses'), {
@@ -466,7 +504,7 @@ async function callOpenAi(
         : undefined;
     if (status === 'incomplete' || reason) {
       throw new Error(
-        `OpenAI stopped early (${reason ?? status ?? 'incomplete'}). Raise max tokens or pick gpt-5.6-luna.`,
+        `OpenAI stopped early (${reason ?? status ?? 'incomplete'}). Raise max tokens or pick gpt-6-luna.`,
       );
     }
   }
@@ -656,9 +694,20 @@ function isProvider(value: unknown): value is AiProvider {
 }
 
 function supportsOpenAiStructuredOutput(model: string): boolean {
-  return /^gpt-5/i.test(model) || /^gpt-4o/i.test(model);
+  return /^gpt-(?:4o|5|6)/i.test(model);
 }
 
 function supportsAnthropicStructuredOutput(model: string): boolean {
   return !/^claude-(?:3|2|instant)/i.test(model);
+}
+
+/**
+ * Reasoning effort for Responses API. Prefer the cheapest effort that the
+ * model accepts so resume tooling spends tokens on visible JSON/text.
+ * Astra/Sol reject `none` — use `low` there.
+ */
+export function openAiReasoningEffort(model: string): 'none' | 'low' | undefined {
+  if (!/^gpt-(?:5|6)/i.test(model)) return undefined;
+  if (/(?:astra|sol)/i.test(model)) return 'low';
+  return 'none';
 }

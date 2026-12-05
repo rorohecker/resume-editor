@@ -14,6 +14,40 @@ export interface AgentPlan {
   ops: AgentOp[];
 }
 
+/**
+ * Strict JSON Schema for provider-native structured output (OpenAI
+ * `text.format`, Claude `output_config`, Gemini `responseJsonSchema`).
+ * OpenAI strict mode requires every property listed in `required`, so unused
+ * op fields must be empty strings / empty arrays rather than omitted.
+ */
+export const AGENT_PLAN_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['summary', 'ops'],
+  properties: {
+    summary: { type: 'string' },
+    ops: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['op', 'bulletId', 'content', 'entryId', 'bullets', 'sectionIds'],
+        properties: {
+          op: {
+            type: 'string',
+            enum: ['replace_bullet', 'delete_bullet', 'set_entry_bullets', 'reorder_sections'],
+          },
+          bulletId: { type: 'string' },
+          content: { type: 'string' },
+          entryId: { type: 'string' },
+          bullets: { type: 'array', items: { type: 'string' } },
+          sectionIds: { type: 'array', items: { type: 'string' } },
+        },
+      },
+    },
+  },
+} as const;
+
 export function promptForReorganize(resume: Resume, userInstruction: string, standingInstructions: string): string {
   const catalog = buildBulletCatalog(resume);
   return buildFeaturePrompt('organize',
@@ -23,7 +57,8 @@ export function promptForReorganize(resume: Resume, userInstruction: string, sta
     'When rewriting bullet text, use XYZ form (verb-bank action verb + task/project + result/impact); quantify only from evidence; imply skill/tool through the work.',
     userInstruction ? `Additional request:\n${userInstruction}` : '',
     'Return ONLY valid JSON with this shape:',
-    '{"summary":"short explanation","ops":[{"op":"set_entry_bullets","entryId":"...","bullets":["..."]},{"op":"replace_bullet","bulletId":"...","content":"..."},{"op":"delete_bullet","bulletId":"..."},{"op":"reorder_sections","sectionIds":["..."]}]}',
+    '{"summary":"short explanation","ops":[{"op":"set_entry_bullets","entryId":"...","bullets":["..."],"bulletId":"","content":"","sectionIds":[]},{"op":"replace_bullet","bulletId":"...","content":"...","entryId":"","bullets":[],"sectionIds":[]},{"op":"delete_bullet","bulletId":"...","content":"","entryId":"","bullets":[],"sectionIds":[]},{"op":"reorder_sections","sectionIds":["..."],"bulletId":"","content":"","entryId":"","bullets":[]}]}',
+    'Every op object must include op, bulletId, content, entryId, bullets, and sectionIds. Unused fields must be "" or [].',
     'Prefer set_entry_bullets when rewriting a whole role. Use replace_bullet / delete_bullet for small edits.',
     `Bullet catalog:\n${catalog}`,
     `Full resume text:\n${resumeToPlainText(resume)}`,
@@ -42,8 +77,9 @@ export function promptForAgentControl(
     `User request:\n${userMessage}`,
     'When writing or rewriting bullets, use XYZ form (verb-bank action verb + task/project + result/impact); quantify only from evidence; imply skill/tool through the work.',
     'Return ONLY valid JSON with this shape:',
-    '{"summary":"short explanation","ops":[...]}',
+    '{"summary":"short explanation","ops":[{"op":"...","bulletId":"","content":"","entryId":"","bullets":[],"sectionIds":[]}]}',
     'Allowed ops: replace_bullet, delete_bullet, set_entry_bullets, reorder_sections.',
+    'Every op object must include op, bulletId, content, entryId, bullets, and sectionIds. Unused fields must be "" or [].',
     `Bullet catalog:\n${catalog}`,
     `Section order (current):\n${resume.sections
       .slice()

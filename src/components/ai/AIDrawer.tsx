@@ -23,6 +23,7 @@ import {
   KEY_LINKS,
   PROVIDER_LABELS,
   PROVIDER_MODELS,
+  PROVIDER_MODEL_LABELS,
   AI_RETRY_EVENT,
   clearAiSettings,
   generateAiText,
@@ -39,6 +40,7 @@ import {
   type AiSettings,
 } from '@/utils/aiByok';
 import {
+  AGENT_PLAN_SCHEMA,
   applyAgentPlan,
   parseAgentPlan,
   promptForAgentControl,
@@ -261,6 +263,10 @@ export function AIDrawer() {
         live,
         promptForReorganize(resume, organizeInstruction, live.agentInstructions),
         3200,
+        {
+          cache: false,
+          jsonSchema: { name: 'resume_agent_plan', schema: AGENT_PLAN_SCHEMA as unknown as Record<string, unknown> },
+        },
       );
       setPendingPlan(parseAgentPlan(text));
     });
@@ -272,6 +278,10 @@ export function AIDrawer() {
         live,
         promptForAgentControl(resume, agentMessage.trim(), live.agentInstructions),
         3200,
+        {
+          cache: false,
+          jsonSchema: { name: 'resume_agent_plan', schema: AGENT_PLAN_SCHEMA as unknown as Record<string, unknown> },
+        },
       );
       setPendingPlan(parseAgentPlan(text));
     });
@@ -1013,7 +1023,7 @@ export function AIDrawer() {
                     >
                       {PROVIDER_MODELS[settings.provider].map((m) => (
                         <option key={m} value={m}>
-                          {m}
+                          {PROVIDER_MODEL_LABELS[m] ?? m}
                         </option>
                       ))}
                       <option value="__custom__">{t('ai.modelCustom')}</option>
