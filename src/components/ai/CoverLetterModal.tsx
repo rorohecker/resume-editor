@@ -4,10 +4,12 @@ import { Copy, Download, FileText, Sparkles } from 'lucide-react';
 import { useStore } from '@/store';
 import { generateCoverLetter } from '@/utils/aiAssist';
 import { generateAiText, loadAiSettings, promptForCoverLetter } from '@/utils/aiByok';
+import { stripChatWebPreamble } from '@/utils/chatWebAssist';
 import { fileBaseName } from '@/utils/exportFiles';
 import { Modal } from '@/components/shared/Modal';
 import { toast } from '@/hooks/useToast';
 import { copyToClipboard } from '@/utils/clipboard';
+import { ChatWebAssist } from './ChatWebAssist';
 import { CoverLetterEditor } from './CoverLetterEditor';
 
 export function CoverLetterModal() {
@@ -181,6 +183,22 @@ export function CoverLetterModal() {
           <Sparkles size={14} />
           {busy ? t('cover.generating') : hasKey ? t('cover.generateBYOK') : t('cover.generateLocal')}
         </button>
+        {resume && (
+          <ChatWebAssist
+            defaultOpen={!hasKey}
+            featureHint="cover letter — return the letter body only"
+            prompt={promptForCoverLetter(resume, jobDescription)}
+            onApply={(reply) => {
+              const cleaned = stripChatWebPreamble(reply);
+              if (!cleaned) {
+                toast(t('ai.chatWebParseFailed'), { tone: 'warn' });
+                return false;
+              }
+              setLetter(cleaned);
+              toast(t('ai.chatWebApplied'), { tone: 'success', ttl: 1800 });
+            }}
+          />
+        )}
         <div>
           <span className="mb-1 block text-xs font-medium text-ink-muted">{t('cover.draftLabel')}</span>
           <CoverLetterEditor

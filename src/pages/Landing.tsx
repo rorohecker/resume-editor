@@ -29,7 +29,6 @@ import { STATUS_META, STATUS_ORDER } from '@/components/jobs/jobStatus';
 import { useStatusLabel } from '@/components/jobs/statusLabels';
 import { CompanyListView } from '@/components/jobs/CompanyListView';
 import { toast } from '@/hooks/useToast';
-import { recordBackup } from '@/utils/updateCheck';
 import { saveImportReference } from '@/utils/importReference';
 import { RestoreBackupButton } from '@/components/shared/RestoreBackupButton';
 import { useStore } from '@/store';
@@ -37,7 +36,6 @@ import type { ApplicationStatus, Resume } from '@/types';
 import {
   deleteResume,
   duplicateResume,
-  exportAllData,
   isHydrated,
   listResumes,
   loadResume,
@@ -54,6 +52,7 @@ import {
   onCompaniesRemoteUpdate,
 } from '@/utils/companies';
 import { hydratePersistence } from '@/store/persistence';
+import { downloadFullBackup } from '@/utils/downloadBackup';
 
 type View = 'list' | 'kanban' | 'companies';
 
@@ -131,23 +130,7 @@ export function LandingPage() {
   };
 
   const exportBackup = () => {
-    void exportAllData().then((data) => {
-      const blob = new Blob([JSON.stringify(data, null, 2)], {
-        type: 'application/json;charset=utf-8',
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `resume-editor-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      link.rel = 'noopener';
-      link.style.display = 'none';
-      document.body.appendChild(link);
-      link.click();
-      window.setTimeout(() => {
-        link.remove();
-        URL.revokeObjectURL(url);
-      }, 4000);
-      recordBackup();
+    void downloadFullBackup().then(() => {
       toast(t('landing.backupSaved'), { tone: 'success', ttl: 2000 });
     });
   };

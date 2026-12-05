@@ -11,7 +11,7 @@ vi.mock('./aiByok', () => ({
 const settings: AiSettings = {
   provider: 'openai',
   apiKey: 'test-key',
-  model: 'gpt-5.6-luna',
+  model: 'gpt-6-luna',
   dailyLimit: 500,
   minuteLimit: 50,
   agentInstructions: '',

@@ -8,7 +8,6 @@ import {
   EyeOff,
   FileText,
   GitCompare,
-  HardDriveDownload,
   Keyboard,
   Layers,
   Library,
@@ -28,8 +27,7 @@ import { resumeToPlainText } from '@/utils/resumeText';
 import { tooltipProps } from '@/components/shared/tooltipProps';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { AccentToggle } from '@/components/shared/AccentToggle';
-import { exportAllData, importAllData, isFullAppBackup } from '@/store/persistence';
-import { recordBackup } from '@/utils/updateCheck';
+import { ChromeDropdownPanel } from '@/components/shared/ChromeDropdownPanel';
 
 type MenuItem = {
   label: string;
@@ -46,8 +44,8 @@ type MenuGroup = {
   items: MenuItem[];
 };
 
-// Secondary editor actions. Visible as icon buttons on wide screens; collapsed
-// into this overflow menu when there's not enough horizontal room in the top nav.
+// Overflow menu for secondary editor actions. Primary tools (library, tailor,
+// save, export) stay in the top bar; everything else lives here.
 
 export function MoreActionsMenu({
   onImport,
@@ -73,23 +71,18 @@ export function MoreActionsMenu({
   const setAnonymized = useStore((s) => s.setAnonymized);
 
   const [open, setOpen] = useState(false);
-  const [bp, setBp] = useState({ sm: false, md: false, lg: false, xl: false });
+  const [bp, setBp] = useState({ sm: false, md: false });
   const ref = useRef<HTMLDivElement>(null);
-  const backupInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const queries = {
       sm: window.matchMedia('(min-width: 640px)'),
       md: window.matchMedia('(min-width: 768px)'),
-      lg: window.matchMedia('(min-width: 1024px)'),
-      xl: window.matchMedia('(min-width: 1280px)'),
     };
     const update = () =>
       setBp({
         sm: queries.sm.matches,
         md: queries.md.matches,
-        lg: queries.lg.matches,
-        xl: queries.xl.matches,
       });
     update();
     for (const mq of Object.values(queries)) mq.addEventListener('change', update);
@@ -121,94 +114,55 @@ export function MoreActionsMenu({
     }
   };
 
-  const exportBackup = () => {
-    setOpen(false);
-    void exportAllData().then((data) => {
-      const blob = new Blob([JSON.stringify(data, null, 2)], {
-        type: 'application/json;charset=utf-8',
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `resume-editor-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-      recordBackup();
-      toast(t('editor.backupSaved', { defaultValue: 'Backup downloaded' }), { tone: 'success', ttl: 1800 });
-    });
-  };
-
-  const restoreBackup = async (file: File) => {
-    setOpen(false);
-    try {
-      const parsed: unknown = JSON.parse(await file.text());
-      if (!isFullAppBackup(parsed)) {
-        toast(t('landing.restoreInvalid'), { tone: 'warn' });
-        return;
-      }
-      const result = await importAllData(parsed);
-      toast(
-        result.companies > 0
-          ? t('landing.restoreDoneFull', { resumes: result.resumes, companies: result.companies })
-          : t('landing.restoreDone', { count: result.resumes }),
-        { tone: 'success' },
-      );
-    } catch (err) {
-      toast(err instanceof Error ? err.message : t('landing.restoreFailed'), { tone: 'danger' });
-    }
-  };
-
   useEffect(() => {
     if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (ref.current?.contains(target)) return;
+      const panel = document.querySelector('[data-chrome-dropdown="more"]');
+      if (panel?.contains(target)) return;
+      setOpen(false);
     };
-    window.addEventListener('mousedown', handler);
-    return () => window.removeEventListener('mousedown', handler);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [open]);
+
+  const fileItems: MenuItem[] = [];
+  if (onImport) {
+    fileItems.push({
+      label: t('editor.importMerge'),
+      icon: Upload,
+      navClass: 'sm:hidden',
+      onClick: () => {
+        setOpen(false);
+        onImport();
+      },
+    });
+  }
+  if (onSaveSnapshot) {
+    fileItems.push({
+      label: t('editor.saveSnapshot'),
+      icon: Bookmark,
+      navClass: 'md:hidden',
+      onClick: () => {
+        setOpen(false);
+        onSaveSnapshot();
+      },
+    });
+  }
 
   const groups: MenuGroup[] = [
     {
       id: 'files',
-      label: t('editor.menuFiles', { defaultValue: 'Files & backup' }),
-      items: [
-        ...(onImport
-          ? [{
-              label: t('editor.importMerge'),
-              icon: Upload,
-              navClass: 'sm:hidden',
-              onClick: () => {
-                setOpen(false);
-                onImport();
-              },
-            }]
-          : []),
-        ...(onSaveSnapshot
-          ? [{
-              label: t('editor.saveSnapshot'),
-              icon: Bookmark,
-              navClass: 'md:hidden',
-              onClick: () => {
-                setOpen(false);
-                onSaveSnapshot();
-              },
-            }]
-          : []),
-        {
-          label: t('editor.backupNow'),
-          icon: HardDriveDownload,
-          navClass: 'lg:hidden',
-          onClick: exportBackup,
-        },
-        {
-          label: t('landing.restoreBackup'),
-          icon: Upload,
-          navClass: 'lg:hidden',
-          onClick: () => backupInputRef.current?.click(),
-        },
-      ],
+      label: t('editor.menuFiles', { defaultValue: 'Files' }),
+      items: fileItems,
     },
     {
       id: 'job',
@@ -217,7 +171,7 @@ export function MoreActionsMenu({
         {
           label: t('library.title'),
           icon: Library,
-          navClass: 'xl:hidden',
+          navClass: 'md:hidden',
           onClick: () => {
             setOpen(false);
             setLibraryOpen(true);
@@ -226,7 +180,6 @@ export function MoreActionsMenu({
         {
           label: t('variant.title'),
           icon: Layers,
-          navClass: 'xl:hidden',
           onClick: () => {
             setOpen(false);
             setVariantOpen(true);
@@ -235,7 +188,7 @@ export function MoreActionsMenu({
         {
           label: t('editor.tailorToJob'),
           icon: Wand2,
-          navClass: 'xl:hidden',
+          navClass: 'md:hidden',
           onClick: () => {
             setOpen(false);
             setTailorOpen(true);
@@ -244,7 +197,6 @@ export function MoreActionsMenu({
         {
           label: t('editor.compare'),
           icon: GitCompare,
-          navClass: 'xl:hidden',
           onClick: () => {
             setOpen(false);
             setCompareOpen(true);
@@ -253,7 +205,6 @@ export function MoreActionsMenu({
         {
           label: t('editor.bulkEdit'),
           icon: ListChecks,
-          navClass: 'xl:hidden',
           onClick: () => {
             setOpen(false);
             setBulkEditOpen(true);
@@ -265,7 +216,6 @@ export function MoreActionsMenu({
       id: 'view',
       label: t('editor.menuView', { defaultValue: 'View & share' }),
       items: [
-        // Import-reference toggle lives in the top bar when available.
         {
           label: t('editor.shareLink', { defaultValue: 'Share read-only link' }),
           icon: Share2,
@@ -297,7 +247,6 @@ export function MoreActionsMenu({
           label: pdfPreviewMode ? t('editor.pdfPreviewOn') : t('editor.pdfPreviewOff'),
           icon: FileText,
           active: pdfPreviewMode,
-          navClass: 'xl:hidden',
           onClick: () => {
             setOpen(false);
             setPdfPreviewMode(!pdfPreviewMode);
@@ -307,7 +256,6 @@ export function MoreActionsMenu({
           label: anonymized ? t('editor.anonymizeOn') : t('editor.anonymizeOff'),
           icon: anonymized ? EyeOff : Eye,
           active: anonymized,
-          navClass: 'xl:hidden',
           onClick: () => {
             setOpen(false);
             setAnonymized(!anonymized);
@@ -344,8 +292,6 @@ export function MoreActionsMenu({
       // headers don't sit above an empty list.
       items: group.items.filter((item) => {
         if (!item.navClass) return true;
-        if (item.navClass.includes('xl:hidden') && bp.xl) return false;
-        if (item.navClass.includes('lg:hidden') && bp.lg) return false;
         if (item.navClass.includes('md:hidden') && bp.md) return false;
         if (item.navClass.includes('sm:hidden') && bp.sm) return false;
         return true;
@@ -362,28 +308,20 @@ export function MoreActionsMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t('editor.moreActions')}
-        {...tooltipProps(t('editor.moreActions'), 'end', 'top')}
+        {...(open ? {} : tooltipProps(t('editor.moreActions'), 'end', 'top'))}
       >
         <MoreHorizontal size={16} />
         <ChevronDown size={10} className="-ml-1" />
       </button>
-      <input
-        ref={backupInputRef}
-        type="file"
-        accept="application/json,.json"
-        className="hidden"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = '';
-          if (file) void restoreBackup(file);
-        }}
-      />
-      {open && (
-        <div
-          className="absolute right-0 z-[200] mt-1 w-[min(14rem,calc(100vw-1rem))] rounded-md border border-paper-edge bg-paper shadow-page"
-          role="menu"
-        >
-          <div className="max-h-[min(70vh,28rem)] overflow-y-auto overscroll-contain rounded-t-md py-1">
+      <ChromeDropdownPanel
+        anchorRef={ref}
+        open={open}
+        width={256}
+        className="rounded-md border border-paper-edge bg-paper shadow-page"
+        aria-label={t('editor.moreActions')}
+      >
+        <div data-chrome-dropdown="more">
+          <div className="max-h-[min(75vh,32rem)] overflow-y-auto overscroll-contain rounded-t-md py-1">
             {groups.map((group, groupIndex) => (
               <div
                 key={group.id}
@@ -420,7 +358,7 @@ export function MoreActionsMenu({
             </div>
           </div>
         </div>
-      )}
+      </ChromeDropdownPanel>
     </div>
   );
 }

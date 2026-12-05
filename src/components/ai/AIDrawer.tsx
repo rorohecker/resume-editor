@@ -23,6 +23,7 @@ import {
   KEY_LINKS,
   PROVIDER_LABELS,
   PROVIDER_MODELS,
+  PROVIDER_MODEL_LABELS,
   AI_RETRY_EVENT,
   clearAiSettings,
   generateAiText,
@@ -39,12 +40,15 @@ import {
   type AiSettings,
 } from '@/utils/aiByok';
 import {
+  AGENT_PLAN_SCHEMA,
   applyAgentPlan,
   parseAgentPlan,
   promptForAgentControl,
   promptForReorganize,
   type AgentPlan,
 } from '@/utils/aiAgent';
+import { parseChatWebLines, stripChatWebPreamble } from '@/utils/chatWebAssist';
+import { ChatWebAssist } from '@/components/ai/ChatWebAssist';
 import { wipeAllLocalData } from '@/utils/localData';
 import { collectBullets, replaceBulletContent } from '@/utils/resumeText';
 import { Drawer } from '@/components/shared/Modal';
@@ -245,13 +249,7 @@ export function AIDrawer() {
         promptForRewrite(resume, selectedBullet.content, instruction),
         1200,
       );
-      setCloudRewriteOptions(
-        text
-          .split('\n')
-          .map((line) => line.replace(/^[-\d.)\s]+/, '').trim())
-          .filter(Boolean)
-          .slice(0, 3),
-      );
+      setCloudRewriteOptions(parseChatWebLines(text, 3));
     });
 
   const runOrganize = () =>
@@ -261,6 +259,10 @@ export function AIDrawer() {
         live,
         promptForReorganize(resume, organizeInstruction, live.agentInstructions),
         3200,
+        {
+          cache: false,
+          jsonSchema: { name: 'resume_agent_plan', schema: AGENT_PLAN_SCHEMA as unknown as Record<string, unknown> },
+        },
       );
       setPendingPlan(parseAgentPlan(text));
     });
@@ -272,6 +274,10 @@ export function AIDrawer() {
         live,
         promptForAgentControl(resume, agentMessage.trim(), live.agentInstructions),
         3200,
+        {
+          cache: false,
+          jsonSchema: { name: 'resume_agent_plan', schema: AGENT_PLAN_SCHEMA as unknown as Record<string, unknown> },
+        },
       );
       setPendingPlan(parseAgentPlan(text));
     });
@@ -402,16 +408,20 @@ export function AIDrawer() {
                   <KeyRound size={15} />
                   {t('ai.noKey')}
                 </div>
-                <p className="mt-1 text-xs">
-                  {t('ai.noKeyHint')}
-                </p>
-                <button
-                  type="button"
-                  className="btn-secondary mt-2 text-xs"
-                  onClick={() => setTab('settings')}
-                >
-                  {t('ai.addKey')}
-                </button>
+                <p className="mt-1 text-xs">{t('ai.noKeyHint')}</p>
+                <p className="mt-2 text-xs text-ink-muted">{t('ai.chatWebBanner')}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="btn-secondary text-xs"
+                    onClick={() => setTab('settings')}
+                  >
+                    {t('ai.addKey')}
+                  </button>
+                  <span className="self-center text-[11px] text-ink-subtle">
+                    {t('ai.chatWebBannerHint')}
+                  </span>
+                </div>
               </div>
             )}
 
@@ -460,6 +470,22 @@ export function AIDrawer() {
                         {t('ai.useLocal')}
                       </button>
                     </div>
+                    {selectedBullet && (
+                      <ChatWebAssist
+                        defaultOpen={!hasKey}
+                        featureHint="bullet rewrite — return 3 options, one per line"
+                        prompt={promptForRewrite(resume, selectedBullet.content, instruction)}
+                        onApply={(reply) => {
+                          const options = parseChatWebLines(reply, 3);
+                          if (options.length === 0) {
+                            toast(t('ai.chatWebParseFailed'), { tone: 'warn' });
+                            return false;
+                          }
+                          setCloudRewriteOptions(options);
+                          toast(t('ai.chatWebApplied'), { tone: 'success', ttl: 1800 });
+                        }}
+                      />
+                    )}
                     <div className="space-y-2">
                       {rewriteOptions.map((option) => (
                         <button
@@ -498,6 +524,25 @@ export function AIDrawer() {
                 >
                   {busy === 'organize' ? t('ai.agentPlanning') : t('ai.organizeRun')}
                 </button>
+                <div className="mt-3">
+                  <ChatWebAssist
+                    defaultOpen={!hasKey}
+                    disabled={bullets.length === 0}
+                    featureHint="reorganize resume — return only the JSON ops plan"
+                    prompt={promptForReorganize(resume, organizeInstruction, settings.agentInstructions)}
+                    onApply={(reply) => {
+                      try {
+                        setPendingPlan(parseAgentPlan(reply));
+                        toast(t('ai.chatWebApplied'), { tone: 'success', ttl: 1800 });
+                      } catch (err) {
+                        toast(err instanceof Error ? err.message : t('ai.chatWebParseFailed'), {
+                          tone: 'danger',
+                        });
+                        return false;
+                      }
+                    }}
+                  />
+                </div>
                 {pendingPlan && tab === 'organize' && (
                   <AgentPlanPreview
                     plan={pendingPlan}
@@ -526,6 +571,29 @@ export function AIDrawer() {
                 >
                   {busy === 'agent' ? t('ai.agentPlanning') : t('ai.agentRun')}
                 </button>
+                <div className="mt-3">
+                  <ChatWebAssist
+                    defaultOpen={!hasKey}
+                    disabled={!agentMessage.trim()}
+                    featureHint="resume agent — return only the JSON ops plan"
+                    prompt={promptForAgentControl(
+                      resume,
+                      agentMessage.trim() || '(describe the edits you want)',
+                      settings.agentInstructions,
+                    )}
+                    onApply={(reply) => {
+                      try {
+                        setPendingPlan(parseAgentPlan(reply));
+                        toast(t('ai.chatWebApplied'), { tone: 'success', ttl: 1800 });
+                      } catch (err) {
+                        toast(err instanceof Error ? err.message : t('ai.chatWebParseFailed'), {
+                          tone: 'danger',
+                        });
+                        return false;
+                      }
+                    }}
+                  />
+                </div>
                 {pendingPlan && tab === 'agent' && (
                   <AgentPlanPreview
                     plan={pendingPlan}
@@ -796,6 +864,23 @@ export function AIDrawer() {
                 >
                   {busy === 'ats' ? t('ai.atsScanning') : t('ai.atsScan')}
                 </button>
+                <div className="mt-3">
+                  <ChatWebAssist
+                    defaultOpen={!hasKey}
+                    disabled={!jobDescription.trim()}
+                    featureHint="ATS keyword scan — return plain keyword lines"
+                    prompt={promptForAtsKeywords(resume, jobDescription)}
+                    onApply={(reply) => {
+                      const cleaned = stripChatWebPreamble(reply);
+                      if (!cleaned) {
+                        toast(t('ai.chatWebParseFailed'), { tone: 'warn' });
+                        return false;
+                      }
+                      setCloudAts(cleaned);
+                      toast(t('ai.chatWebApplied'), { tone: 'success', ttl: 1800 });
+                    }}
+                  />
+                </div>
                 {cloudAts && (
                   <ResultCard good>
                     <div className="font-medium text-ink">{t('ai.atsResult')}</div>
@@ -850,6 +935,22 @@ export function AIDrawer() {
                         <Copy size={13} />
                         {copied === 'summary' ? t('common.copied') : t('common.copy')}
                       </button>
+                    </div>
+                    <div className="mt-3">
+                      <ChatWebAssist
+                        defaultOpen={!hasKey}
+                        featureHint="professional summary — return 2 sentences only"
+                        prompt={promptForSummary(resume)}
+                        onApply={(reply) => {
+                          const cleaned = stripChatWebPreamble(reply);
+                          if (!cleaned) {
+                            toast(t('ai.chatWebParseFailed'), { tone: 'warn' });
+                            return false;
+                          }
+                          setCloudSummary(cleaned);
+                          toast(t('ai.chatWebApplied'), { tone: 'success', ttl: 1800 });
+                        }}
+                      />
                     </div>
                   </ResultCard>
 
@@ -933,6 +1034,9 @@ export function AIDrawer() {
                   <div className="rounded-md border border-yellow-200 bg-yellow-50 p-3 text-xs text-warn">
                     {t('ai.securityWarning')}
                   </div>
+                  <div className="rounded-md border border-paper-edge bg-paper-tint p-3 text-xs text-ink-muted">
+                    {t('ai.chatWebSettingsNote')}
+                  </div>
                   {settings.provider === 'openai' && (
                     <div className="rounded-md border border-yellow-200 bg-yellow-50 p-3 text-xs text-warn">
                       {t('ai.openaiSubscriptionNote')}
@@ -1013,7 +1117,7 @@ export function AIDrawer() {
                     >
                       {PROVIDER_MODELS[settings.provider].map((m) => (
                         <option key={m} value={m}>
-                          {m}
+                          {PROVIDER_MODEL_LABELS[m] ?? m}
                         </option>
                       ))}
                       <option value="__custom__">{t('ai.modelCustom')}</option>

@@ -1,6 +1,6 @@
 # AI Feature Guides
 
-Researched against official provider documentation on 2026-07-28.
+Researched against official provider documentation on 2026-12-04.
 
 This is the human-readable companion to `src/utils/aiGuides.ts`. Every BYOK
 prompt builder should call `buildFeaturePrompt(...)` so Claude, OpenAI, and
@@ -10,9 +10,9 @@ Gemini receive the same universal rules plus feature-specific steps.
 
 | Provider | App default | Why | API notes |
 | --- | --- | --- | --- |
-| Claude | `claude-haiku-4-5` | Fast, low-cost default for resume edits. `claude-sonnet-5`, `claude-opus-5`, `claude-fable-5`, and custom IDs remain available. | Claude Opus/Sonnet/Fable 5 use adaptive thinking; Claude 4.7+ rejects non-default `temperature`, `top_p`, and `top_k`, so the app omits those parameters. Current Claude models support `output_config.format` JSON schemas. |
-| OpenAI | `gpt-5.6-luna` | Cost-sensitive default for high-volume BYOK calls. `gpt-5.6-terra` and `gpt-5.6` remain available. | Uses the Responses API. GPT-5.6 models support reasoning effort, and structured outputs use `text.format` with `json_schema`. |
-| Gemini | `gemini-3.6-flash` | Current stable Gemini 3 model balancing speed and quality. `gemini-3.5-flash`, `gemini-3.5-flash-lite`, `gemini-2.5-flash`, `gemini-2.5-pro`, and custom IDs remain available. | Uses `generateContent`. The REST API documents JSON output through `generationConfig.responseMimeType` plus `responseJsonSchema` or `responseSchema`. |
+| Claude | `claude-haiku-5-5` | Fast, low-cost default for resume edits. `claude-sonnet-5-5`, `claude-opus-5-5`, `claude-fable-5-2`, and custom IDs remain available. | Current Claude 5.x models use adaptive thinking; Claude 4.7+ rejects non-default `temperature`, `top_p`, and `top_k`, so the app omits those parameters. Structured ops use `output_config.format` JSON schemas. |
+| OpenAI | `gpt-6-luna` | Cost-sensitive default for high-volume BYOK calls. `gpt-6.1-terra`, `gpt-6.2-sol`, and `gpt-6.2-astra` remain available. | Uses the Responses API. Reasoning effort is `none` on Luna/Terra and `low` on Sol/Astra (which reject `none`). Structured outputs use `text.format` with `json_schema`. |
+| Gemini | `gemini-4-hydrogen` | Current Gemini 4 efficiency default. `gemini-4-neon`, `gemini-4-carbon`, `gemini-3.8-flash`, and `gemini-3.5-flash-lite` remain available. | Uses `generateContent`. JSON output via `generationConfig.responseMimeType` plus `responseJsonSchema`. |
 
 Official docs:
 
@@ -66,14 +66,28 @@ When drafting or rewriting bullets, models also receive:
 Local bullet rewrite (`rewriteBullet` in `aiAssist.ts`) opens with bank verbs
 and preserves source facts without inventing metric padding.
 
+## Chat subscriptions (Free / Pro / Plus) without API credits
+
+Claude Pro and ChatGPT Plus are **chat** plans. They do not unlock the
+provider API for third-party apps. Anthropic forbids Claude.ai OAuth in other
+apps; OpenAI’s “Sign in with ChatGPT” plan-sharing is partner-only and needs a
+backend, so this static app cannot offer it.
+
+Instead, the AI drawer’s **Chat in browser** control copies the same feature
+prompt to the clipboard, opens Claude.ai / ChatGPT / Gemini, and accepts a
+paste-back reply. That path works with free and paid chat plans and never
+asks for chat credentials.
+
 ## Provider Implementation Rules
 
 1. Keep BYOK keys client-owned. The browser sends keys directly or through the
    same-origin `/byok/*` CORS proxy; the app never stores a developer key.
 2. Use provider-native structured output when safe:
-   - OpenAI: `text.format` with `json_schema` for GPT-5/GPT-4o families.
+   - OpenAI: `text.format` with `json_schema` for GPT-4o / GPT-5 / GPT-6 families.
    - Claude: `output_config.format` with `json_schema` for Claude 4.5+.
    - Gemini: `generationConfig.responseMimeType` and `responseJsonSchema`.
+   - Freeform agent + Organize send `AGENT_PLAN_SCHEMA` so ops come back as
+     structured JSON instead of freeform fences.
 3. Keep plain-text prompts for features that intentionally return prose.
 4. Always keep local fallbacks for non-network features.
 5. Keep parser/validator guardrails even when schema mode is enabled.
@@ -385,7 +399,7 @@ Run this after any AI prompt, provider, or parser change:
 | Variant keeps almost everything | Model returned clustered/high scores, or old build | Update and rerun; score calibration and strict packing should now cull aggressively. |
 | AI scoring falls back to local | Key, CORS, unavailable model, or provider outage | Test connection, use built-in model IDs, and run `npm run dev` for OpenAI/Gemini. Malformed JSON now falls back inside scoring through semantic markers. |
 | Claude returns 400 on generation | Unsupported request parameter on newer Claude model | Do not send temperature/top_p/top_k; app now omits Claude temperature. |
-| Empty provider reply | Output budget too low or reasoning consumed visible tokens | Retry with Haiku/Luna/Flash or increase token budget for that feature. |
+| Empty provider reply | Output budget too low or reasoning consumed visible tokens | Retry with Haiku/Luna/Hydrogen or increase token budget for that feature. |
 | OpenAI quota error | API credits missing; ChatGPT Plus is separate | Add API credits in OpenAI platform billing. |
 | Browser Failed to fetch | Static build CORS for OpenAI/Gemini | Use `npm run dev`, or deploy with `VITE_BYOK_PROXY=1` and a `/byok` reverse proxy. |
 | Tailor suggests unsupported skills | Model drift | App filters the list; add the skill to resume content/tags if it is real. |

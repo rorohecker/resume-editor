@@ -46,6 +46,7 @@ import { iconForContactType } from '@/utils/contactIcon';
 import { makeId } from '@/utils/id';
 import { SUMMARY_PRESETS } from '@/utils/summaryPresets';
 import { contrastRatio, estimatePageStats, isDarkProfessionalColor } from '@/utils/styleChecks';
+import { applySpacingFix, checkSpacing } from '@/utils/spacingCheck';
 import { headerAlignFor } from '@/utils/templateFeatures';
 
 type ResumeUpdater = (
@@ -759,6 +760,10 @@ function AppearanceControls({
   const pageUsage = pageStats.percent;
   const contrast = contrastRatio(resume.styles.colors.body, '#ffffff');
   const hasAtsColorWarning = !isDarkProfessionalColor(resume.styles.colors.body);
+  const spacingReport = checkSpacing(resume, pageUsage);
+  const spacingAlerts = spacingReport.findings.filter(
+    (f) => f.severity === 'warn' || f.severity === 'danger',
+  );
 
   const updateStyles = (patch: Partial<Resume['styles']>) => {
     updateResume((current) => ({
@@ -912,6 +917,43 @@ function AppearanceControls({
           <RangeField label={t('editor.entrySpacing')} value={resume.styles.spacing.entry} min={0} max={10} step={1} suffix="pt" onChange={(value) => updateSpacing('entry', value)} />
           <RangeField label={t('editor.bulletLineHeight')} value={resume.styles.spacing.bullet} min={1} max={1.5} step={0.05} suffix="x" onChange={(value) => updateSpacing('bullet', value)} />
         </div>
+
+        {spacingAlerts.length > 0 && (
+          <div className="space-y-2 rounded-md border border-paper-edge bg-paper-tint px-3 py-2">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-ink">{t('editor.spacingChecker')}</span>
+              <span
+                className={
+                  spacingReport.status === 'critical' ? 'text-danger' : 'text-warn'
+                }
+              >
+                {t(`tips.spacingStatus.${spacingReport.status}`)}
+              </span>
+            </div>
+            <ul className="space-y-1.5 text-[11px] text-ink-muted">
+              {spacingAlerts.slice(0, 4).map((finding) => (
+                <li key={finding.id} className="flex items-start justify-between gap-2">
+                  <span className="min-w-0 flex-1">
+                    {t(finding.messageKey, finding.messageValues)}
+                  </span>
+                  {finding.fix && finding.fixLabelKey && (
+                    <button
+                      type="button"
+                      className="flex-shrink-0 text-[11px] font-medium text-accent hover:underline"
+                      onClick={() =>
+                        updateResume((current) => applySpacingFix(current, finding), {
+                          historyKey: `spacing-fix:${finding.id}`,
+                        })
+                      }
+                    >
+                      {t(finding.fixLabelKey)}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={t('editor.ruleStyle')}>

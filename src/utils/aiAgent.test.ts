@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Resume } from '@/types';
-import { applyAgentPlan, parseAgentPlan } from '@/utils/aiAgent';
+import { AGENT_PLAN_SCHEMA, applyAgentPlan, parseAgentPlan } from '@/utils/aiAgent';
 
 const sampleResume = {
   id: 'r1',
@@ -57,6 +57,13 @@ const sampleResume = {
 } as unknown as Resume;
 
 describe('aiAgent', () => {
+  it('exports a strict agent plan schema for provider structured output', () => {
+    expect(AGENT_PLAN_SCHEMA.type).toBe('object');
+    expect(AGENT_PLAN_SCHEMA.additionalProperties).toBe(false);
+    expect(AGENT_PLAN_SCHEMA.required).toEqual(['summary', 'ops']);
+    expect(AGENT_PLAN_SCHEMA.properties.ops.items.properties.op.enum).toContain('replace_bullet');
+  });
+
   it('parses fenced JSON plans', () => {
     const plan = parseAgentPlan(`Here you go:
 \`\`\`json
