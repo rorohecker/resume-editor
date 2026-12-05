@@ -7,20 +7,14 @@ import {
   Redo2,
   History,
   Download,
-  Upload,
   Sparkles,
   Lightbulb,
-  ChevronDown,
   PanelLeftOpen,
-  Library,
-  Wand2,
 } from 'lucide-react';
 import { useStore } from '@/store';
 import { ChangeTemplateMenu } from './ChangeTemplateMenu';
 import { ImportResumeModal } from '@/components/import/ImportResumeModal';
 import { SaveSnapshotModal } from './SaveSnapshotModal';
-import { ThemeToggle } from '@/components/shared/ThemeToggle';
-import { AccentToggle } from '@/components/shared/AccentToggle';
 import { SnapshotRestoreModal } from './SnapshotRestoreModal';
 import { MoreActionsMenu } from './MoreActionsMenu';
 import { SaveMenu } from './SaveMenu';
@@ -30,6 +24,11 @@ import { appendImportReference } from '@/utils/importReference';
 import { tooltipProps } from '@/components/shared/tooltipProps';
 import { AppVersion } from '@/components/shared/AppVersion';
 
+/**
+ * Editor chrome. Keep this lean: primary actions stay visible, everything else
+ * lives in More. A crowded right cluster previously overlapped Export over the
+ * theme pill and clipped the version badge.
+ */
 export function EditorTopNav() {
   const { t } = useTranslation();
   const resume = useStore((s) => s.currentResume);
@@ -42,8 +41,6 @@ export function EditorTopNav() {
   const setAiOpen = useStore((s) => s.setAiOpen);
   const setTipsOpen = useStore((s) => s.setTipsOpen);
   const setExportOpen = useStore((s) => s.setExportOpen);
-  const setLibraryOpen = useStore((s) => s.setLibraryOpen);
-  const setTailorOpen = useStore((s) => s.setTailorOpen);
   const aiOpen = useStore((s) => s.aiOpen);
   const tipsOpen = useStore((s) => s.tipsOpen);
   const importReferenceOpen = useStore((s) => s.importReferenceOpen);
@@ -55,9 +52,6 @@ export function EditorTopNav() {
   const [snapshotOpen, setSnapshotOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyVersion, setHistoryVersion] = useState(0);
-  const [showDesktopChrome, setShowDesktopChrome] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : true,
-  );
   const historyRef = useRef<HTMLDivElement>(null);
   const [restoreCandidate, setRestoreCandidate] = useState<
     ReturnType<typeof listVersionSnapshots>[number] | null
@@ -66,14 +60,6 @@ export function EditorTopNav() {
     () => (resume ? listVersionSnapshots(resume.id) : []),
     [resume, historyVersion],
   );
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 768px)');
-    const update = () => setShowDesktopChrome(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
 
   useEffect(() => {
     if (!historyOpen) return;
@@ -97,11 +83,11 @@ export function EditorTopNav() {
 
   return (
     <>
-      <header className="relative z-50 flex h-14 flex-shrink-0 items-center justify-between gap-2 border-b border-paper-edge bg-paper px-2 sm:px-4">
-        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+      <header className="relative z-50 flex h-14 min-w-0 flex-shrink-0 items-center gap-2 overflow-hidden border-b border-paper-edge bg-paper px-2 sm:gap-3 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
           <Link
             to="/"
-            className="flex items-center gap-2 text-ink hover:text-ink-soft"
+            className="flex flex-shrink-0 items-center gap-2 text-ink hover:text-ink-soft"
             aria-label={t('editor.backToGallery')}
             {...tooltipProps(t('editor.backToGallery'), 'start')}
           >
@@ -109,8 +95,8 @@ export function EditorTopNav() {
               <FileText size={16} />
             </div>
           </Link>
-          <div className="hidden h-6 w-px bg-paper-edge sm:block" />
-          <div className="flex min-w-0 items-center gap-1.5">
+          <div className="hidden h-6 w-px flex-shrink-0 bg-paper-edge sm:block" />
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             {editingName ? (
               <input
                 autoFocus
@@ -124,13 +110,13 @@ export function EditorTopNav() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === 'Escape') setEditingName(false);
                 }}
-                className="w-40 rounded border border-paper-edge bg-paper px-2 py-1 text-sm font-medium text-ink focus:border-accent focus:outline-none sm:w-48"
+                className="w-36 max-w-full rounded border border-paper-edge bg-paper px-2 py-1 text-sm font-medium text-ink focus:border-accent focus:outline-none sm:w-44"
               />
             ) : (
               <button
                 type="button"
                 onClick={() => setEditingName(true)}
-                className="min-w-0 max-w-[9rem] rounded px-2 py-1 text-left text-sm font-medium text-ink hover:bg-paper-tint sm:max-w-[14rem]"
+                className="min-w-0 max-w-[7.5rem] rounded px-1.5 py-1 text-left text-sm font-medium text-ink hover:bg-paper-tint sm:max-w-[12rem]"
                 aria-label={t('editor.rename')}
                 {...tooltipProps(t('editor.rename'))}
               >
@@ -141,7 +127,7 @@ export function EditorTopNav() {
           </div>
         </div>
 
-        <div className="flex flex-shrink-0 items-center gap-0.5 sm:gap-1">
+        <div className="flex flex-shrink-0 items-center gap-1">
           <button
             type="button"
             className="icon-btn"
@@ -172,11 +158,10 @@ export function EditorTopNav() {
               onClick={() => setHistoryOpen(!historyOpen)}
             >
               <History size={16} />
-              <ChevronDown size={10} className="-ml-1" />
             </button>
             {historyOpen && (
               <div className="absolute right-0 z-40 mt-2 w-[min(20rem,calc(100vw-1rem))] rounded-md border border-paper-edge bg-paper p-3 shadow-page">
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2 flex items-center justify-between gap-2">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                     {t('snapshot.versionHistory')}
                   </h3>
@@ -231,18 +216,9 @@ export function EditorTopNav() {
             )}
           </div>
 
-          <div className="mx-1 hidden h-6 w-px bg-paper-edge sm:mx-2 sm:block" />
+          <div className="mx-0.5 hidden h-6 w-px bg-paper-edge sm:mx-1 sm:block" />
 
           <ChangeTemplateMenu />
-          <button
-            type="button"
-            onClick={() => setImportOpen(true)}
-            className="icon-btn hidden sm:inline-flex"
-            aria-label={t('editor.importMerge')}
-            {...tooltipProps(t('editor.importMergeTip'))}
-          >
-            <Upload size={16} />
-          </button>
           {importReferenceAvailable && (
             <button
               type="button"
@@ -259,33 +235,12 @@ export function EditorTopNav() {
               <PanelLeftOpen size={16} />
             </button>
           )}
-          <button
-            type="button"
-            data-tour="library-button"
-            className="icon-btn hidden md:inline-flex"
-            aria-label={t('library.title')}
-            {...tooltipProps(t('library.tooltip'))}
-            onClick={() => setLibraryOpen(true)}
-          >
-            <Library size={16} />
-          </button>
-          <button
-            type="button"
-            data-tour="tailor-button"
-            className="icon-btn hidden md:inline-flex"
-            aria-label={t('editor.tailorToJob')}
-            {...tooltipProps(t('editor.tailorToJobTip'))}
-            onClick={() => setTailorOpen(true)}
-          >
-            <Wand2 size={16} />
-          </button>
-
           <MoreActionsMenu
             onImport={() => setImportOpen(true)}
             onSaveSnapshot={() => setSnapshotOpen(true)}
           />
 
-          <div className="mx-1 hidden h-6 w-px bg-paper-edge sm:mx-2 sm:block" />
+          <div className="mx-0.5 hidden h-6 w-px bg-paper-edge sm:mx-1 sm:block" />
 
           <button
             type="button"
@@ -308,27 +263,17 @@ export function EditorTopNav() {
             <Sparkles size={16} />
           </button>
 
-          {showDesktopChrome && (
-            <>
-              <div className="mx-1 hidden h-6 w-px bg-paper-edge md:block" />
-              <div className="hidden items-center gap-1 md:flex">
-                <AccentToggle compact />
-                <ThemeToggle compact />
-              </div>
-            </>
-          )}
-
           <button
             type="button"
             onClick={() => setExportOpen(true)}
-            className="btn-primary ml-1 sm:ml-2"
+            className="btn-primary ml-1 shrink-0 px-2.5 sm:ml-1.5 sm:px-3"
             aria-label={t('editor.export')}
             {...tooltipProps(t('editor.exportTip'), 'end')}
           >
             <Download size={14} />
             <span className="hidden sm:inline">{t('editor.export')}</span>
           </button>
-          <AppVersion className="ml-1 hidden lg:inline sm:ml-2" />
+          <AppVersion className="ml-1 hidden shrink-0 xl:inline" />
         </div>
       </header>
       <ImportResumeModal

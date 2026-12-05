@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Bookmark,
-  ChevronDown,
   ClipboardCopy,
   Eye,
   EyeOff,
@@ -34,8 +33,6 @@ type MenuItem = {
   icon: LucideIcon;
   onClick: () => void;
   active?: boolean;
-  /** Tailwind responsive class: hide this row when the same action is in the top bar. */
-  navClass?: string;
 };
 
 type MenuGroup = {
@@ -71,25 +68,7 @@ export function MoreActionsMenu({
   const setAnonymized = useStore((s) => s.setAnonymized);
 
   const [open, setOpen] = useState(false);
-  const [bp, setBp] = useState({ sm: false, md: false });
   const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const queries = {
-      sm: window.matchMedia('(min-width: 640px)'),
-      md: window.matchMedia('(min-width: 768px)'),
-    };
-    const update = () =>
-      setBp({
-        sm: queries.sm.matches,
-        md: queries.md.matches,
-      });
-    update();
-    for (const mq of Object.values(queries)) mq.addEventListener('change', update);
-    return () => {
-      for (const mq of Object.values(queries)) mq.removeEventListener('change', update);
-    };
-  }, []);
 
   const printResume = () => {
     setOpen(false);
@@ -139,7 +118,6 @@ export function MoreActionsMenu({
     fileItems.push({
       label: t('editor.importMerge'),
       icon: Upload,
-      navClass: 'sm:hidden',
       onClick: () => {
         setOpen(false);
         onImport();
@@ -150,14 +128,12 @@ export function MoreActionsMenu({
     fileItems.push({
       label: t('editor.saveSnapshot'),
       icon: Bookmark,
-      navClass: 'md:hidden',
       onClick: () => {
         setOpen(false);
         onSaveSnapshot();
       },
     });
   }
-
   const groups: MenuGroup[] = [
     {
       id: 'files',
@@ -171,7 +147,6 @@ export function MoreActionsMenu({
         {
           label: t('library.title'),
           icon: Library,
-          navClass: 'md:hidden',
           onClick: () => {
             setOpen(false);
             setLibraryOpen(true);
@@ -188,7 +163,6 @@ export function MoreActionsMenu({
         {
           label: t('editor.tailorToJob'),
           icon: Wand2,
-          navClass: 'md:hidden',
           onClick: () => {
             setOpen(false);
             setTailorOpen(true);
@@ -285,19 +259,7 @@ export function MoreActionsMenu({
         },
       ],
     },
-  ]
-    .map((group) => ({
-      ...group,
-      // Drop items already mirrored in the top bar at this breakpoint so group
-      // headers don't sit above an empty list.
-      items: group.items.filter((item) => {
-        if (!item.navClass) return true;
-        if (item.navClass.includes('md:hidden') && bp.md) return false;
-        if (item.navClass.includes('sm:hidden') && bp.sm) return false;
-        return true;
-      }),
-    }))
-    .filter((group) => group.items.length > 0);
+  ].filter((group) => group.items.length > 0);
 
   return (
     <div ref={ref} className="relative">
@@ -311,7 +273,6 @@ export function MoreActionsMenu({
         {...(open ? {} : tooltipProps(t('editor.moreActions'), 'end', 'top'))}
       >
         <MoreHorizontal size={16} />
-        <ChevronDown size={10} className="-ml-1" />
       </button>
       <ChromeDropdownPanel
         anchorRef={ref}
@@ -320,35 +281,36 @@ export function MoreActionsMenu({
         className="rounded-md border border-paper-edge bg-paper shadow-page"
         aria-label={t('editor.moreActions')}
       >
-        <div data-chrome-dropdown="more">
-          <div className="max-h-[min(75vh,32rem)] overflow-y-auto overscroll-contain rounded-t-md py-1">
-            {groups.map((group, groupIndex) => (
-              <div
-                key={group.id}
-                className={groupIndex > 0 ? 'mt-1 border-t border-paper-edge pt-1' : ''}
-              >
-                <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-                  {group.label}
-                </p>
-                {group.items.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    role="menuitem"
-                    onClick={item.onClick}
-                    className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs active:bg-paper-tint ${
-                      item.navClass ?? ''
-                    } ${item.active ? 'bg-paper-tint text-ink' : 'text-ink-muted hover:bg-paper-tint'}`}
-                  >
-                    <item.icon size={14} />
-                    <span className="flex-1">{item.label}</span>
-                    {item.active && <span className="text-[10px] text-accent">●</span>}
-                  </button>
-                ))}
-              </div>
-            ))}
-          </div>
-          <div className="border-t border-paper-edge px-3 py-2 md:hidden">
+        <div
+          data-chrome-dropdown="more"
+          className="max-h-[min(75vh,32rem)] overflow-y-auto overscroll-contain py-1"
+        >
+          {groups.map((group, groupIndex) => (
+            <div
+              key={group.id}
+              className={groupIndex > 0 ? 'mt-1 border-t border-paper-edge pt-1' : ''}
+            >
+              <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
+                {group.label}
+              </p>
+              {group.items.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  role="menuitem"
+                  onClick={item.onClick}
+                  className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs active:bg-paper-tint ${
+                    item.active ? 'bg-paper-tint text-ink' : 'text-ink-muted hover:bg-paper-tint'
+                  }`}
+                >
+                  <item.icon size={14} />
+                  <span className="flex-1">{item.label}</span>
+                  {item.active && <span className="text-[10px] text-accent">●</span>}
+                </button>
+              ))}
+            </div>
+          ))}
+          <div className="mt-1 border-t border-paper-edge px-3 py-2">
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
               {t('editor.themeAndAccent', { defaultValue: 'Theme & accent' })}
             </p>

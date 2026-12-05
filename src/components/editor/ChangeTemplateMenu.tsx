@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Check, LayoutTemplate } from 'lucide-react';
+import { Check, LayoutTemplate } from 'lucide-react';
 import { useStore } from '@/store';
 import { TEMPLATES } from '@/components/templates/registry';
 import type { TemplateId } from '@/types';
@@ -35,15 +35,13 @@ export function ChangeTemplateMenu() {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="btn-ghost text-xs"
-        aria-label={t('template.changeTemplate')}
-        {...tooltipProps(t('template.changeTemplate'))}
+        className="icon-btn"
+        aria-label={`${t('template.changeTemplate')}: ${activeName}`}
+        {...tooltipProps(`${t('template.changeTemplate')}: ${activeName}`)}
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <LayoutTemplate size={14} />
-        <span className="hidden lg:inline">{activeName}</span>
-        <ChevronDown size={12} />
+        <LayoutTemplate size={16} />
       </button>
 
       {open && (

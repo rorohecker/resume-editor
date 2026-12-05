@@ -121,7 +121,7 @@ function SaveMenuInner({
       <button
         ref={triggerRef}
         type="button"
-        className={`inline-flex min-w-[6.75rem] max-w-[11rem] items-center gap-1 rounded-md px-1.5 py-1 text-xs transition-colors hover:bg-paper-tint sm:max-w-[14rem] ${
+        className={`inline-flex min-w-0 max-w-[9rem] items-center gap-1 rounded-md px-1.5 py-1 text-xs transition-colors hover:bg-paper-tint sm:max-w-[11rem] ${
           open ? 'bg-paper-tint text-ink' : statusTone
         }`}
         aria-haspopup="menu"
