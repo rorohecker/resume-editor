@@ -29,8 +29,8 @@ import { ChromeDropdownPanel } from '@/components/shared/ChromeDropdownPanel';
 type VersionSnapshot = ReturnType<typeof listVersionSnapshots>[number];
 
 /**
- * Editor chrome. Keep this lean: primary actions stay visible, everything else
- * lives in More. Dropdowns must portal (not clip under the header).
+ * Three-zone editor chrome: home | title+save | actions.
+ * Tooltips portal via TooltipPortal; menus portal via ChromeDropdownPanel.
  */
 export function EditorTopNav() {
   const { t } = useTranslation();
@@ -64,8 +64,9 @@ export function EditorTopNav() {
 
   return (
     <>
-      <header className="relative z-50 flex h-14 min-w-0 flex-shrink-0 items-center gap-2 border-b border-paper-edge bg-paper px-2 sm:gap-3 sm:px-4">
-        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+      <header className="relative z-50 grid h-14 min-w-0 flex-shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-paper-edge bg-paper px-2 sm:gap-3 sm:px-4">
+        {/* Left — home (1fr column keeps the center column page-centered) */}
+        <div className="flex min-w-0 items-center justify-start">
           <Link
             to="/"
             className="flex flex-shrink-0 items-center gap-2 text-ink hover:text-ink-soft"
@@ -76,137 +77,152 @@ export function EditorTopNav() {
               <FileText size={16} />
             </div>
           </Link>
-          <div className="hidden h-6 w-px flex-shrink-0 bg-paper-edge sm:block" />
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-            {editingName ? (
-              <input
-                autoFocus
-                type="text"
-                value={resume.name}
-                onChange={(e) => updateResume((current) => ({ ...current, name: e.target.value }))}
-                onBlur={() => {
-                  saveNow();
-                  setEditingName(false);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === 'Escape') setEditingName(false);
-                }}
-                className="w-36 max-w-full rounded border border-paper-edge bg-paper px-2 py-1 text-sm font-medium text-ink focus:border-accent focus:outline-none sm:w-44"
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => setEditingName(true)}
-                className="min-w-0 max-w-[7.5rem] rounded px-1.5 py-1 text-left text-sm font-medium text-ink hover:bg-paper-tint sm:max-w-[12rem]"
-                aria-label={t('editor.rename')}
-                {...tooltipProps(t('editor.rename'))}
-              >
-                <span className="block truncate">{resume.name}</span>
-              </button>
-            )}
-            <SaveMenu />
-          </div>
         </div>
 
-        <div className="flex flex-shrink-0 items-center gap-1">
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label={t('editor.undo')}
-            {...tooltipProps(`${t('editor.undo')} (Ctrl+Z)`)}
-            disabled={past.length === 0}
-            onClick={undoResume}
-          >
-            <Undo2 size={16} />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label={t('editor.redo')}
-            {...tooltipProps(`${t('editor.redo')} (Ctrl+Shift+Z)`)}
-            disabled={future.length === 0}
-            onClick={redoResume}
-          >
-            <Redo2 size={16} />
-          </button>
-          <ChromeMenuRoot>
-            {({ open: historyOpen, setOpen: setHistoryOpen }) => (
-              <HistoryMenu
-                open={historyOpen}
-                setOpen={setHistoryOpen}
-                snapshots={snapshots}
-                resumeId={resume.id}
-                onSaveSnapshot={() => {
-                  setHistoryOpen(false);
-                  setSnapshotOpen(true);
-                }}
-                onRestore={(snapshot) => {
-                  setRestoreCandidate(snapshot);
-                  setHistoryOpen(false);
-                }}
-                onDeleted={() => setHistoryVersion((value) => value + 1)}
-              />
-            )}
-          </ChromeMenuRoot>
-
-          <div className="mx-0.5 hidden h-6 w-px bg-paper-edge sm:mx-1 sm:block" />
-
-          <ChangeTemplateMenu />
-          {importReferenceAvailable && (
+        {/* Center — resume identity + autosave */}
+        <div className="flex max-w-[min(28rem,70vw)] items-center justify-center gap-2">
+          {editingName ? (
+            <input
+              autoFocus
+              type="text"
+              value={resume.name}
+              onChange={(e) => updateResume((current) => ({ ...current, name: e.target.value }))}
+              onBlur={() => {
+                saveNow();
+                setEditingName(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === 'Escape') setEditingName(false);
+              }}
+              className="w-full max-w-[16rem] rounded border border-paper-edge bg-paper px-2 py-1 text-center text-sm font-semibold text-ink focus:border-accent focus:outline-none sm:max-w-[20rem]"
+            />
+          ) : (
             <button
               type="button"
-              className={`icon-btn ${importReferenceOpen ? 'bg-paper-tint text-ink' : ''}`}
-              aria-label={
-                importReferenceOpen ? t('importReference.hide') : t('importReference.toggle')
-              }
+              onClick={() => setEditingName(true)}
+              className="min-w-0 max-w-[12rem] truncate rounded px-2 py-1 text-sm font-semibold text-ink hover:bg-paper-tint sm:max-w-[16rem] md:max-w-[18rem]"
+              aria-label={t('editor.rename')}
               {...tooltipProps(
-                importReferenceOpen ? t('importReference.hide') : t('importReference.toggle'),
+                resume.name ? `${t('editor.rename')}: ${resume.name}` : t('editor.rename'),
               )}
-              aria-pressed={importReferenceOpen}
-              onClick={() => setImportReferenceOpen(!importReferenceOpen)}
             >
-              <PanelLeftOpen size={16} />
+              {resume.name || t('editor.untitled', { defaultValue: 'Untitled resume' })}
             </button>
           )}
-          <MoreActionsMenu
-            onImport={() => setImportOpen(true)}
-            onSaveSnapshot={() => setSnapshotOpen(true)}
-          />
+          {!editingName && (
+            <>
+              <span className="hidden h-4 w-px flex-shrink-0 bg-paper-edge sm:block" aria-hidden />
+              <SaveMenu />
+            </>
+          )}
+        </div>
 
-          <div className="mx-0.5 hidden h-6 w-px bg-paper-edge sm:mx-1 sm:block" />
+        {/* Right — editing + tools + export */}
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-0.5 sm:gap-1">
+          <div className="flex items-center gap-0.5 rounded-md bg-paper-tint/60 p-0.5">
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={t('editor.undo')}
+              {...tooltipProps(`${t('editor.undo')} (Ctrl+Z)`)}
+              disabled={past.length === 0}
+              onClick={undoResume}
+            >
+              <Undo2 size={16} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={t('editor.redo')}
+              {...tooltipProps(`${t('editor.redo')} (Ctrl+Shift+Z)`)}
+              disabled={future.length === 0}
+              onClick={redoResume}
+            >
+              <Redo2 size={16} />
+            </button>
+            <ChromeMenuRoot>
+              {({ open: historyOpen, setOpen: setHistoryOpen }) => (
+                <HistoryMenu
+                  open={historyOpen}
+                  setOpen={setHistoryOpen}
+                  snapshots={snapshots}
+                  resumeId={resume.id}
+                  onSaveSnapshot={() => {
+                    setHistoryOpen(false);
+                    setSnapshotOpen(true);
+                  }}
+                  onRestore={(snapshot) => {
+                    setRestoreCandidate(snapshot);
+                    setHistoryOpen(false);
+                  }}
+                  onDeleted={() => setHistoryVersion((value) => value + 1)}
+                />
+              )}
+            </ChromeMenuRoot>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => setTipsOpen(!tipsOpen)}
-            className={`icon-btn ${tipsOpen ? 'bg-paper-tint text-ink' : ''}`}
-            aria-label={t('editor.tips')}
-            {...tooltipProps(t('editor.tipsTip'), 'end')}
-            aria-pressed={tipsOpen}
-          >
-            <Lightbulb size={16} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setAiOpen(!aiOpen)}
-            className={`icon-btn ${aiOpen ? 'bg-paper-tint text-ink' : ''}`}
-            aria-label={t('editor.aiAssistant')}
-            {...tooltipProps(t('editor.aiAssistantTip'), 'end')}
-            aria-pressed={aiOpen}
-          >
-            <Sparkles size={16} />
-          </button>
+          <div className="mx-0.5 hidden h-6 w-px bg-paper-edge sm:block" />
+
+          <div className="flex items-center gap-0.5">
+            <ChangeTemplateMenu />
+            {importReferenceAvailable && (
+              <button
+                type="button"
+                className={`icon-btn ${importReferenceOpen ? 'bg-paper-tint text-ink' : ''}`}
+                aria-label={
+                  importReferenceOpen ? t('importReference.hide') : t('importReference.toggle')
+                }
+                {...tooltipProps(
+                  importReferenceOpen ? t('importReference.hide') : t('importReference.toggle'),
+                )}
+                aria-pressed={importReferenceOpen}
+                onClick={() => setImportReferenceOpen(!importReferenceOpen)}
+              >
+                <PanelLeftOpen size={16} />
+              </button>
+            )}
+            <MoreActionsMenu
+              onImport={() => setImportOpen(true)}
+              onSaveSnapshot={() => setSnapshotOpen(true)}
+            />
+          </div>
+
+          <div className="mx-0.5 hidden h-6 w-px bg-paper-edge sm:block" />
+
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={() => setTipsOpen(!tipsOpen)}
+              className={`icon-btn ${tipsOpen ? 'bg-paper-tint text-ink' : ''}`}
+              aria-label={t('editor.tips')}
+              {...tooltipProps(t('editor.tipsTip'), 'end')}
+              aria-pressed={tipsOpen}
+            >
+              <Lightbulb size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setAiOpen(!aiOpen)}
+              className={`icon-btn ${aiOpen ? 'bg-paper-tint text-ink' : ''}`}
+              aria-label={t('editor.aiAssistant')}
+              {...tooltipProps(t('editor.aiAssistantTip'), 'end')}
+              aria-pressed={aiOpen}
+            >
+              <Sparkles size={16} />
+            </button>
+          </div>
 
           <button
             type="button"
             onClick={() => setExportOpen(true)}
-            className="btn-primary ml-1 shrink-0 px-2.5 sm:ml-1.5 sm:px-3"
+            className="btn-primary ml-1 shrink-0 px-2.5 sm:ml-2 sm:px-3"
             aria-label={t('editor.export')}
             {...tooltipProps(t('editor.exportTip'), 'end')}
           >
             <Download size={14} />
             <span className="hidden sm:inline">{t('editor.export')}</span>
           </button>
-          <AppVersion className="ml-1 hidden shrink-0 xl:inline" />
+          <AppVersion className="ml-1 hidden shrink-0 text-ink-muted xl:inline" />
         </div>
       </header>
       <ImportResumeModal
@@ -333,7 +349,7 @@ function HistoryMenu({
         className="rounded-md border border-paper-edge bg-paper p-3 shadow-page"
         aria-label={t('snapshot.versionHistory')}
       >
-        <div data-chrome-dropdown="history">
+        <div data-chrome-dropdown="history" className="min-h-0 flex-1 overflow-y-auto">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
               {t('snapshot.versionHistory')}
@@ -345,7 +361,7 @@ function HistoryMenu({
           {snapshots.length === 0 ? (
             <p className="text-xs text-ink-subtle">{t('snapshot.noSnapshots')}</p>
           ) : (
-            <div className="max-h-80 space-y-2 overflow-y-auto">
+            <div className="max-h-80 space-y-2">
               {snapshots.map((snapshot) => (
                 <div key={snapshot.id} className="rounded-md border border-paper-edge p-2">
                   <div className="text-sm font-medium text-ink">{snapshot.name}</div>

@@ -278,7 +278,7 @@ export function MoreActionsMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t('editor.moreActions')}
-        {...(open ? {} : tooltipProps(t('editor.moreActions'), 'end', 'top'))}
+        {...(open ? {} : tooltipProps(t('editor.moreActions'), 'end'))}
       >
         <MoreHorizontal size={16} />
       </button>

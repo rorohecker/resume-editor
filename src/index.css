@@ -369,94 +369,15 @@ html.accent-cosmic.dark .btn-primary {
     @apply w-full rounded-md border border-paper-edge bg-paper px-2 py-1.5 text-sm text-ink shadow-none transition-colors placeholder:text-ink-subtle focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent disabled:cursor-not-allowed disabled:opacity-70;
   }
 
-  /* Instant icon tooltips (replaces slow native `title` bubbles in the top bar). */
+  /* Tooltip labels are rendered by TooltipPortal (fixed, body-level) so they
+     are not trapped under later stacking contexts like the editor canvas.
+     Keep data-tooltip attrs for the portal; do not paint ::after here. */
   [data-tooltip] {
     position: relative;
-    overflow: visible;
-  }
-  [data-tooltip]::after {
-    content: attr(data-tooltip);
-    position: absolute;
-    z-index: 200;
-    top: calc(100% + 7px);
-    left: 50%;
-    width: max-content;
-    max-width: min(240px, calc(100vw - 1.5rem));
-    padding: 0.35rem 0.55rem;
-    border-radius: 0.375rem;
-    background: rgb(var(--c-ink));
-    color: rgb(var(--c-paper));
-    font-size: 11px;
-    font-weight: 500;
-    line-height: 1.35;
-    text-align: center;
-    white-space: normal;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateX(-50%) translateY(-3px);
-    box-shadow: 0 8px 20px rgb(0 0 0 / 0.18);
-    transition:
-      opacity 100ms ease,
-      transform 100ms ease,
-      visibility 100ms;
-  }
-  [data-tooltip-side='top']::after {
-    top: auto;
-    bottom: calc(100% + 7px);
-    transform: translateX(-50%) translateY(3px);
-  }
-  [data-tooltip-align='start']::after {
-    left: 0;
-    transform: translateX(0) translateY(-3px);
-  }
-  [data-tooltip-align='end']::after {
-    left: auto;
-    right: 0;
-    transform: translateX(0) translateY(-3px);
-  }
-  [data-tooltip-side='top'][data-tooltip-align='start']::after,
-  [data-tooltip-side='top'][data-tooltip-align='end']::after {
-    transform: translateX(0) translateY(3px);
-  }
-  [data-tooltip]:focus-visible::after {
-    opacity: 1;
-    visibility: visible;
-    transform: translateX(-50%) translateY(0);
-  }
-  [data-tooltip-side='top']:focus-visible::after {
-    transform: translateX(-50%) translateY(0);
-  }
-  [data-tooltip-align='start']:focus-visible::after,
-  [data-tooltip-align='end']:focus-visible::after,
-  [data-tooltip-side='top'][data-tooltip-align='start']:focus-visible::after,
-  [data-tooltip-side='top'][data-tooltip-align='end']:focus-visible::after {
-    transform: translateX(0) translateY(0);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    [data-tooltip]:hover::after {
-      opacity: 1;
-      visibility: visible;
-      transform: translateX(-50%) translateY(0);
-    }
-    [data-tooltip-side='top']:hover::after {
-      transform: translateX(-50%) translateY(0);
-    }
-    [data-tooltip-align='start']:hover::after,
-    [data-tooltip-align='end']:hover::after,
-    [data-tooltip-side='top'][data-tooltip-align='start']:hover::after,
-    [data-tooltip-side='top'][data-tooltip-align='end']:hover::after {
-      transform: translateX(0) translateY(0);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    [data-tooltip]::after {
-      transition: none;
-    }
   }
   @media print {
-    [data-tooltip]::after {
-      display: none !important;
+    [data-tooltip] {
+      /* no-op — portal unmounts on navigation; keep attr harmless in print */
     }
   }
 

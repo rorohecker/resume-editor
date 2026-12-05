@@ -108,13 +108,14 @@ function SaveMenuInner({
           ? t('editor.fileSyncNeedsClick')
           : t('editor.autosaveBrowser');
 
+  // Prefer muted ink (not subtle) so Autosaved stays readable on dark atmospheres.
   const statusTone = persistError
     ? 'text-danger'
     : savedHint || fileSync.kind === 'active'
       ? 'text-ok'
       : fileSync.kind === 'needs-permission'
         ? 'text-warn'
-        : 'text-ink-subtle';
+        : 'text-ink-muted';
 
   return (
     <div ref={rootRef} className="relative flex min-w-0 items-center">
