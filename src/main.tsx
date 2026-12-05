@@ -44,6 +44,12 @@ applyStoredAccent();
 void hydratePersistence();
 void hydrateCompanies();
 
+// Ask the browser to keep IndexedDB across storage pressure when possible.
+// Rejected quietly — persistence is best-effort and never required.
+if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+  void navigator.storage.persist().catch(() => {});
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RouterProvider router={router} />
