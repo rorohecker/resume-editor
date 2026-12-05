@@ -129,9 +129,11 @@ function SaveMenuInner({
         aria-label={t('editor.saveMenu')}
         {...(open ? {} : tooltipProps(t('editor.saveMenuTip')))}
         onClick={() => {
-          if (persistError) {
-            saveNow();
-            return;
+          // Always open the menu so backup/restore/file-sync stay reachable
+          // even when IndexedDB is failing — those are the recovery paths.
+          if (persistError) saveNow();
+          if (!open && fileSync.kind === 'needs-permission') {
+            void regrant();
           }
           setOpen(!open);
         }}

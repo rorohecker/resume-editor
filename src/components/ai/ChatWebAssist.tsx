@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Copy, ExternalLink, MessageSquare } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -17,8 +17,11 @@ type ChatWebAssistProps = {
   featureHint?: string;
   /** Disable when inputs are incomplete. */
   disabled?: boolean;
-  /** Called with the cleaned reply when the user applies a paste-back. */
-  onApply: (reply: string) => void;
+  /**
+   * Called with the cleaned reply when the user applies a paste-back.
+   * Return `false` to keep the textarea (e.g. parse failure).
+   */
+  onApply: (reply: string) => boolean | void;
   /** Start expanded (useful when no API key is configured). */
   defaultOpen?: boolean;
 };
@@ -39,26 +42,32 @@ export function ChatWebAssist({
   const [reply, setReply] = useState('');
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    setOpen(defaultOpen);
+  }, [defaultOpen]);
+
   const packed = wrapChatWebPrompt(prompt, featureHint);
   const ready = Boolean(prompt.trim()) && !disabled;
 
-  const copyPrompt = async () => {
-    if (!ready) return;
+  const copyPrompt = async (): Promise<boolean> => {
+    if (!ready) return false;
     const ok = await copyToClipboard(packed);
     if (!ok) {
       toast(t('editor.copyFailed', { defaultValue: 'Could not copy to clipboard' }), {
         tone: 'danger',
       });
-      return;
+      return false;
     }
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1400);
     toast(t('ai.chatWebCopied'), { tone: 'success', ttl: 1800 });
+    return true;
   };
 
   const openTarget = async (target: ChatWebTarget) => {
     if (!ready) return;
-    await copyPrompt();
+    const ok = await copyPrompt();
+    if (!ok) return;
     window.open(chatWebUrl(target), '_blank', 'noopener,noreferrer');
   };
 
@@ -68,8 +77,8 @@ export function ChatWebAssist({
       toast(t('ai.chatWebEmpty'), { tone: 'warn', ttl: 2000 });
       return;
     }
-    onApply(text);
-    setReply('');
+    const keep = onApply(text) === false;
+    if (!keep) setReply('');
   };
 
   return (

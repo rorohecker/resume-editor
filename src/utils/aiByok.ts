@@ -91,6 +91,7 @@ export const LEGACY_MODEL_MAP: Record<string, string> = {
   'claude-3-5-sonnet-20241022': 'claude-sonnet-5-5',
   'claude-3-opus-20240229': 'claude-opus-5-5',
   'claude-haiku-4-5': 'claude-haiku-5-5',
+  'claude-haiku-4-5-20251001': 'claude-haiku-5-5',
   'claude-sonnet-4-5': 'claude-sonnet-5-5',
   'claude-sonnet-4-5-20250929': 'claude-sonnet-5-5',
   'claude-sonnet-5': 'claude-sonnet-5-5',
@@ -115,7 +116,8 @@ export const LEGACY_MODEL_MAP: Record<string, string> = {
   'gemini-1.5-pro': 'gemini-4-neon',
   'gemini-2.0-flash': 'gemini-4-hydrogen',
   'gemini-2.5-flash': 'gemini-3.8-flash',
-  'gemini-2.5-pro': 'gemini-3.8-flash',
+  // Pro-class legacy → Neon (capability peer), not Flash.
+  'gemini-2.5-pro': 'gemini-4-neon',
   'gemini-3.5-flash': 'gemini-3.8-flash',
   'gemini-3.6-flash': 'gemini-4-hydrogen',
   'gemini-4-argon': 'gemini-4-carbon',
@@ -215,8 +217,8 @@ export function clearAiSettings(): void {
 }
 
 export async function testAiConnection(settings: AiSettings): Promise<string> {
-  // Reasoning models need headroom above the visible reply; don't use a tiny budget.
-  return callByokAi(settings, buildFeaturePrompt('connection-test'), 256);
+  // Adaptive-thinking / Gemini-4 models burn budget before visible text — 256 is too low.
+  return callByokAi(settings, buildFeaturePrompt('connection-test'), 1024);
 }
 
 export async function generateAiText(
@@ -424,9 +426,11 @@ async function callAnthropic(
   maxTokens: number,
   options: AiRequestOptions,
 ): Promise<string> {
+  // Claude 4+/5.x adaptive thinking can consume the budget before visible text.
+  const capped = Math.max(maxTokens, 1024);
   const body: Record<string, unknown> = {
     model: settings.model,
-    max_tokens: maxTokens,
+    max_tokens: capped,
     messages: [{ role: 'user', content: prompt }],
   };
   if (options.jsonSchema && supportsAnthropicStructuredOutput(settings.model)) {
@@ -443,7 +447,8 @@ async function callAnthropic(
     headers: {
       'content-type': 'application/json',
       'x-api-key': settings.apiKey,
-      'anthropic-version': '2023-06-01',
+      // Structured-output + current Messages API docs use this version pin.
+      'anthropic-version': '2026-10-21',
       'anthropic-dangerous-direct-browser-access': 'true',
     },
     body: JSON.stringify(body),
@@ -535,10 +540,15 @@ async function callGemini(
   options: AiRequestOptions,
 ): Promise<string> {
   const path = `/v1beta/models/${encodeURIComponent(settings.model)}:generateContent`;
+  // Gemini 4 defaults to high thinking; floor output and pin LOW so feature
+  // replies aren't eaten by hidden reasoning on short budgets.
   const generationConfig: Record<string, unknown> = {
-    maxOutputTokens: Math.max(maxTokens, 256),
+    maxOutputTokens: Math.max(maxTokens, 1024),
     temperature: 0.2,
   };
+  if (/^gemini-4-/i.test(settings.model)) {
+    generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+  }
   if (options.jsonSchema) {
     generationConfig.responseMimeType = 'application/json';
     generationConfig.responseJsonSchema = options.jsonSchema.schema;

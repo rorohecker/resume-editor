@@ -47,7 +47,7 @@ import {
   promptForReorganize,
   type AgentPlan,
 } from '@/utils/aiAgent';
-import { parseChatWebLines } from '@/utils/chatWebAssist';
+import { parseChatWebLines, stripChatWebPreamble } from '@/utils/chatWebAssist';
 import { ChatWebAssist } from '@/components/ai/ChatWebAssist';
 import { wipeAllLocalData } from '@/utils/localData';
 import { collectBullets, replaceBulletContent } from '@/utils/resumeText';
@@ -249,13 +249,7 @@ export function AIDrawer() {
         promptForRewrite(resume, selectedBullet.content, instruction),
         1200,
       );
-      setCloudRewriteOptions(
-        text
-          .split('\n')
-          .map((line) => line.replace(/^[-\d.)\s]+/, '').trim())
-          .filter(Boolean)
-          .slice(0, 3),
-      );
+      setCloudRewriteOptions(parseChatWebLines(text, 3));
     });
 
   const runOrganize = () =>
@@ -424,6 +418,9 @@ export function AIDrawer() {
                   >
                     {t('ai.addKey')}
                   </button>
+                  <span className="self-center text-[11px] text-ink-subtle">
+                    {t('ai.chatWebBannerHint')}
+                  </span>
                 </div>
               </div>
             )}
@@ -482,7 +479,7 @@ export function AIDrawer() {
                           const options = parseChatWebLines(reply, 3);
                           if (options.length === 0) {
                             toast(t('ai.chatWebParseFailed'), { tone: 'warn' });
-                            return;
+                            return false;
                           }
                           setCloudRewriteOptions(options);
                           toast(t('ai.chatWebApplied'), { tone: 'success', ttl: 1800 });
@@ -541,6 +538,7 @@ export function AIDrawer() {
                         toast(err instanceof Error ? err.message : t('ai.chatWebParseFailed'), {
                           tone: 'danger',
                         });
+                        return false;
                       }
                     }}
                   />
@@ -591,6 +589,7 @@ export function AIDrawer() {
                         toast(err instanceof Error ? err.message : t('ai.chatWebParseFailed'), {
                           tone: 'danger',
                         });
+                        return false;
                       }
                     }}
                   />
@@ -872,7 +871,12 @@ export function AIDrawer() {
                     featureHint="ATS keyword scan — return plain keyword lines"
                     prompt={promptForAtsKeywords(resume, jobDescription)}
                     onApply={(reply) => {
-                      setCloudAts(reply.trim());
+                      const cleaned = stripChatWebPreamble(reply);
+                      if (!cleaned) {
+                        toast(t('ai.chatWebParseFailed'), { tone: 'warn' });
+                        return false;
+                      }
+                      setCloudAts(cleaned);
                       toast(t('ai.chatWebApplied'), { tone: 'success', ttl: 1800 });
                     }}
                   />
@@ -938,7 +942,12 @@ export function AIDrawer() {
                         featureHint="professional summary — return 2 sentences only"
                         prompt={promptForSummary(resume)}
                         onApply={(reply) => {
-                          setCloudSummary(reply.trim());
+                          const cleaned = stripChatWebPreamble(reply);
+                          if (!cleaned) {
+                            toast(t('ai.chatWebParseFailed'), { tone: 'warn' });
+                            return false;
+                          }
+                          setCloudSummary(cleaned);
                           toast(t('ai.chatWebApplied'), { tone: 'success', ttl: 1800 });
                         }}
                       />

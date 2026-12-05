@@ -470,6 +470,7 @@ export default {
       'Opcional: pega una clave de API de Claude, Gemini u OpenAI para llamadas con un clic. La clave se queda en este navegador.',
     chatWebBanner:
       '¿Tienes Claude Free/Pro, ChatGPT Free/Plus o Gemini? Usa “Chat en el navegador” en cada herramienta: copia el prompt al sitio, pega la respuesta aquí. Sin créditos de API.',
+    chatWebBannerHint: 'O expande “Chat en el navegador” abajo — sin clave API.',
     chatWebTitle: 'Chat en el navegador (sin clave API)',
     chatWebHint:
       'Funciona con planes de chat de Claude, ChatGPT y Gemini (Free, Pro, Plus). Nunca pedimos tu inicio de sesión. Copia el prompt, pégalo en su web y pega la respuesta aquí.',

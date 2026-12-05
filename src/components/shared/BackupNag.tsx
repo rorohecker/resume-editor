@@ -32,22 +32,21 @@ export function BackupNag() {
       fired.current = true;
 
       const canFileSync = isFileSystemAccessSupported();
+      // Only promise "enable file sync" when SaveMenu is on-screen (editor).
+      // On the landing page that control is absent — offer a one-shot download.
+      const saveTrigger = document.querySelector<HTMLButtonElement>(
+        'button[aria-label="' + t('editor.saveMenu') + '"]',
+      );
+      const canOpenFileSync = canFileSync && Boolean(saveTrigger);
       toast(t('editor.backupNagBody'), {
         tone: 'info',
         ttl: 0,
         action: {
-          label: canFileSync ? t('editor.fileSyncEnable') : t('editor.backupNow'),
+          label: canOpenFileSync ? t('editor.fileSyncEnable') : t('editor.backupNow'),
           onClick: () => {
-            if (canFileSync) {
-              // Open the save menu path by focusing the first SaveMenu trigger if present;
-              // fall back to a download so the action always does something useful.
-              const saveTrigger = document.querySelector<HTMLButtonElement>(
-                'button[aria-label="' + t('editor.saveMenu') + '"]',
-              );
-              if (saveTrigger) {
-                saveTrigger.click();
-                return;
-              }
+            if (canOpenFileSync && saveTrigger) {
+              saveTrigger.click();
+              return;
             }
             void downloadFullBackup().then(() => {
               toast(t('editor.backupSaved'), { tone: 'success', ttl: 1800 });

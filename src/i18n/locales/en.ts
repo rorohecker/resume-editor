@@ -472,6 +472,7 @@ export default {
       'Optional: paste a Claude, Gemini, or OpenAI API key for one-click cloud calls. The key stays in this browser.',
     chatWebBanner:
       'Have Claude Free/Pro, ChatGPT Free/Plus, or Gemini? Use “Chat in browser” on each tool — copy the prompt into that site, then paste the reply back. No API credits needed.',
+    chatWebBannerHint: 'Or expand “Chat in browser” below — no API key needed.',
     chatWebTitle: 'Chat in browser (no API key)',
     chatWebHint:
       'Works with Claude, ChatGPT, and Gemini chat plans (Free, Pro, Plus). We never ask for your chat login. Copy the prompt, paste it into their website, then paste the answer here.',
