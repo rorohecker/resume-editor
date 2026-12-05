@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Bookmark,
-  ChevronDown,
   ClipboardCopy,
   Eye,
   EyeOff,
@@ -34,8 +33,8 @@ type MenuItem = {
   icon: LucideIcon;
   onClick: () => void;
   active?: boolean;
-  /** Tailwind responsive class: hide this row when the same action is in the top bar. */
-  navClass?: string;
+  /** Spotlight target for the welcome tour when this row is mounted. */
+  tourId?: string;
 };
 
 type MenuGroup = {
@@ -44,8 +43,8 @@ type MenuGroup = {
   items: MenuItem[];
 };
 
-// Overflow menu for secondary editor actions. Primary tools (library, tailor,
-// save, export) stay in the top bar; everything else lives here.
+// Overflow menu for secondary editor actions. Export / tips / AI stay in the
+// top bar; library, tailor, import, theme, and other tools live here.
 
 export function MoreActionsMenu({
   onImport,
@@ -71,25 +70,7 @@ export function MoreActionsMenu({
   const setAnonymized = useStore((s) => s.setAnonymized);
 
   const [open, setOpen] = useState(false);
-  const [bp, setBp] = useState({ sm: false, md: false });
   const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const queries = {
-      sm: window.matchMedia('(min-width: 640px)'),
-      md: window.matchMedia('(min-width: 768px)'),
-    };
-    const update = () =>
-      setBp({
-        sm: queries.sm.matches,
-        md: queries.md.matches,
-      });
-    update();
-    for (const mq of Object.values(queries)) mq.addEventListener('change', update);
-    return () => {
-      for (const mq of Object.values(queries)) mq.removeEventListener('change', update);
-    };
-  }, []);
 
   const printResume = () => {
     setOpen(false);
@@ -121,6 +102,9 @@ export function MoreActionsMenu({
       if (ref.current?.contains(target)) return;
       const panel = document.querySelector('[data-chrome-dropdown="more"]');
       if (panel?.contains(target)) return;
+      // Nested accent picker portals outside More — don't treat that as dismiss.
+      const accent = document.querySelector('[data-chrome-dropdown="accent"]');
+      if (accent?.contains(target)) return;
       setOpen(false);
     };
     const onKeyDown = (e: KeyboardEvent) => {
@@ -139,7 +123,6 @@ export function MoreActionsMenu({
     fileItems.push({
       label: t('editor.importMerge'),
       icon: Upload,
-      navClass: 'sm:hidden',
       onClick: () => {
         setOpen(false);
         onImport();
@@ -150,14 +133,12 @@ export function MoreActionsMenu({
     fileItems.push({
       label: t('editor.saveSnapshot'),
       icon: Bookmark,
-      navClass: 'md:hidden',
       onClick: () => {
         setOpen(false);
         onSaveSnapshot();
       },
     });
   }
-
   const groups: MenuGroup[] = [
     {
       id: 'files',
@@ -171,11 +152,11 @@ export function MoreActionsMenu({
         {
           label: t('library.title'),
           icon: Library,
-          navClass: 'md:hidden',
           onClick: () => {
             setOpen(false);
             setLibraryOpen(true);
           },
+          tourId: 'library-button',
         },
         {
           label: t('variant.title'),
@@ -188,11 +169,11 @@ export function MoreActionsMenu({
         {
           label: t('editor.tailorToJob'),
           icon: Wand2,
-          navClass: 'md:hidden',
           onClick: () => {
             setOpen(false);
             setTailorOpen(true);
           },
+          tourId: 'tailor-button',
         },
         {
           label: t('editor.compare'),
@@ -285,24 +266,13 @@ export function MoreActionsMenu({
         },
       ],
     },
-  ]
-    .map((group) => ({
-      ...group,
-      // Drop items already mirrored in the top bar at this breakpoint so group
-      // headers don't sit above an empty list.
-      items: group.items.filter((item) => {
-        if (!item.navClass) return true;
-        if (item.navClass.includes('md:hidden') && bp.md) return false;
-        if (item.navClass.includes('sm:hidden') && bp.sm) return false;
-        return true;
-      }),
-    }))
-    .filter((group) => group.items.length > 0);
+  ].filter((group) => group.items.length > 0);
 
   return (
     <div ref={ref} className="relative">
       <button
         type="button"
+        data-tour="more-actions"
         className={`icon-btn ${open ? 'bg-paper-tint text-ink' : ''}`}
         onClick={() => setOpen(!open)}
         aria-haspopup="menu"
@@ -311,17 +281,16 @@ export function MoreActionsMenu({
         {...(open ? {} : tooltipProps(t('editor.moreActions'), 'end', 'top'))}
       >
         <MoreHorizontal size={16} />
-        <ChevronDown size={10} className="-ml-1" />
       </button>
       <ChromeDropdownPanel
         anchorRef={ref}
         open={open}
         width={256}
-        className="rounded-md border border-paper-edge bg-paper shadow-page"
+        className="flex flex-col overflow-hidden rounded-md border border-paper-edge bg-paper shadow-page"
         aria-label={t('editor.moreActions')}
       >
-        <div data-chrome-dropdown="more">
-          <div className="max-h-[min(75vh,32rem)] overflow-y-auto overscroll-contain rounded-t-md py-1">
+        <div data-chrome-dropdown="more" className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">
             {groups.map((group, groupIndex) => (
               <div
                 key={group.id}
@@ -335,10 +304,11 @@ export function MoreActionsMenu({
                     key={item.label}
                     type="button"
                     role="menuitem"
+                    data-tour={item.tourId}
                     onClick={item.onClick}
                     className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs active:bg-paper-tint ${
-                      item.navClass ?? ''
-                    } ${item.active ? 'bg-paper-tint text-ink' : 'text-ink-muted hover:bg-paper-tint'}`}
+                      item.active ? 'bg-paper-tint text-ink' : 'text-ink-muted hover:bg-paper-tint'
+                    }`}
                   >
                     <item.icon size={14} />
                     <span className="flex-1">{item.label}</span>
@@ -348,7 +318,7 @@ export function MoreActionsMenu({
               </div>
             ))}
           </div>
-          <div className="border-t border-paper-edge px-3 py-2 md:hidden">
+          <div className="shrink-0 border-t border-paper-edge px-3 py-2">
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
               {t('editor.themeAndAccent', { defaultValue: 'Theme & accent' })}
             </p>

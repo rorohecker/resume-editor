@@ -8,7 +8,9 @@ const TOTAL_STEPS = 5;
 // Each step can spotlight a specific element via `data-tour` attribute on
 // existing UI. The backdrop punches a hole around the target so the user's
 // eye follows the explanation.
-const STEP_TARGETS = ['preview', 'sortable', 'ai-button', 'tailor-button', 'library-button'];
+// Tailor / library live under More after the top-bar declutter; spotlight More
+// for the tailor step, and the Save control for the autosave step.
+const STEP_TARGETS = ['preview', 'sortable', 'ai-button', 'more-actions', 'save-menu'];
 
 export function OnboardingTour() {
   const { t } = useTranslation();

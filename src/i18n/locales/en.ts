@@ -1077,8 +1077,8 @@ export default {
       'Edits show up in the live preview right away. Dashed lines mark where the PDF will break pages.',
       'Hover a section, entry, or contact field to drag it. You can also reorder with the keyboard when focused.',
       'The sparkle button opens tools for rewriting, scanning, and more. Local checks work with no key. Cloud features need your own Claude, Gemini, or OpenAI API key.',
-      'Use Tailor or Generate variant to reshape bullets for a job description. Review everything before you keep it.',
-      'Edits autosave in this browser. Optionally mirror to a JSON file on disk, or download a backup when you switch computers.',
+      'Open More (⋯) for Tailor, Block Library, import, and theme. Use Tailor or Generate variant to reshape bullets for a job — review before you keep changes.',
+      'Edits autosave in this browser (see the Save status). Optionally mirror to a JSON file on disk, or download a backup when you switch computers.',
     ],
   },
   tutorial: {

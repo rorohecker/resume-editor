@@ -1072,8 +1072,8 @@ export default {
       'Los cambios aparecen en la vista previa al momento. Las líneas discontinuas marcan dónde cortará el PDF.',
       'Pasa el ratón sobre una sección, entrada o contacto para arrastrarlo. También puedes reordenar con el teclado al enfocarlo.',
       'El botón de chispa abre herramientas para reescribir, escanear y más. Las comprobaciones locales funcionan sin clave. Lo de la nube necesita tu clave de Claude, Gemini u OpenAI.',
-      'Usa Adaptar o Generar variante para ajustar viñetas a una descripción de puesto. Revisa todo antes de quedártelo.',
-      'Todo se guarda en este navegador. Exporta una copia desde el Gestor cuando quieras.',
+      'Abre Más (⋯) para Adaptar, biblioteca, importar y el tema. Usa Adaptar o Generar variante para ajustar viñetas a un puesto — revisa antes de guardar.',
+      'Los cambios se guardan solos en este navegador (mira el estado Guardado). Opcionalmente refleja a un JSON en disco, o descarga una copia al cambiar de equipo.',
     ],
   },
   tutorial: {
