@@ -6,6 +6,7 @@ import { UpdateBanner } from './components/shared/UpdateBanner';
 import { InstallAppPrompt } from './components/shared/InstallAppPrompt';
 import { BackupNag } from './components/shared/BackupNag';
 import { CosmicBackground } from './components/shared/CosmicBackground';
+import { TooltipPortal } from './components/shared/TooltipPortal';
 import { hydratePersistence } from './store/persistence';
 import { hydrateCompanies } from './utils/companies';
 import { applyStoredTheme } from './hooks/useTheme';
@@ -54,6 +55,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RouterProvider router={router} />
     <CosmicBackground />
+    <TooltipPortal />
     <InstallAppPrompt />
     <UpdateBanner />
     <BackupNag />

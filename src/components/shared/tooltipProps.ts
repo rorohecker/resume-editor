@@ -1,4 +1,4 @@
-/** Instant hover/focus tooltip attrs (paired with `[data-tooltip]` CSS in index.css). */
+/** Hover/focus tooltip attrs — rendered by TooltipPortal (fixed, body-level). */
 export function tooltipProps(
   label: string,
   align: 'center' | 'start' | 'end' = 'center',
